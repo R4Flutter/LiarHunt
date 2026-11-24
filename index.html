@@ -126,7 +126,7 @@
             <p class="muted small" id="season-next"></p>
             <div class="season-league" id="season-league" hidden><span class="league-emblem" id="season-emblem" aria-hidden="true"></span><span class="league-txt"><b id="season-lname"></b><span class="muted small" id="season-lp"></span></span><span class="m-bar" id="season-bar"><span></span></span></div>
           </article>
-          <div class="modes">
+          <div class="modes" id="hq-modes">
             <button class="mode-tile rush" id="tile-rush" type="button">
               <span class="mode-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg></span>
               <span class="mode-txt"><b>Rush</b><span id="rush-sub">Catch liars against the clock</span></span>
@@ -145,7 +145,7 @@
             <ol class="mission-list" id="mission-list"></ol>
             <div class="chest" id="chest"></div>
           </div>
-          <nav class="hq-links" aria-label="More">
+          <nav class="hq-links" id="hq-links" aria-label="More">
             <button class="hq-link" id="btn-stats" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Profile</span></button>
             <button class="hq-link" id="btn-board" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>Leaderboard</span></button>
             <button class="hq-link" id="btn-friends" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M15 14.2c2.9 0 5.2 1.9 5.2 4.8"/></svg><span>Friends</span></button>
@@ -154,7 +154,7 @@
             <button class="hq-link" id="btn-past" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 11v3l2 1.5"/></svg><span>Past cases</span></button>
           </nav>
           <!-- WEB-ONLY:START -->
-          <nav class="modes socials" aria-label="Community">
+          <nav class="modes socials" id="hq-socials" aria-label="Community">
             <a class="mode-tile discord" href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">
               <span class="mode-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.88-1.3 1.23-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.12l.37-.3a.07.07 0 0 1 .08-.01c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08.01l.37.3a.08.08 0 0 1 0 .12c-.6.35-1.22.65-1.88.9a.08.08 0 0 0-.04.1c.36.7.78 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></svg></span>
               <span class="mode-txt"><b>Discord</b><span>Talk cases with other detectives</span></span>
@@ -165,7 +165,7 @@
             </a>
           </nav>
           <!-- what Google reads about the game: keep it short, true and in the game's voice -->
-          <section class="hq-about" aria-labelledby="about-h">
+          <section class="hq-about" id="hq-about" aria-labelledby="about-h">
             <h2 id="about-h">A free online detective game</h2>
             <p>LiarHunt is a detective investigation game you play in your browser. Every day brings 5 new crime cases, the same for every player. The police checked the facts, three suspects give their alibis, and one of them is lying. Read the case file, find the story that breaks a fact and prove it.</p>
             <p>Solve a 30-mission mystery in Career, race the clock in Rush, or play live with friends. Free on phone, tablet and computer, with nothing to download.</p>

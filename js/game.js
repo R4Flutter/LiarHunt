@@ -322,6 +322,7 @@
     return "Detective";
   }
   function renderHQ() {
+    var newDetective = S.tot.solved < 4;
     var li = P.levelInfo(S.xp);
     $("player-badge").innerHTML = FX.badge(li.level, li.tier, 64);
     $("player-name").textContent = playerName();
@@ -354,6 +355,18 @@
     $("tile-room").hidden = !lbOn();
     renderBanner();
     renderCoins(false);
+    // A first visit has one job: start or continue an investigation. Everything else remains available
+    // once the player has enough context to choose deliberately.
+    $("coins").hidden = newDetective;
+    $("season-card").hidden = newDetective || $("season-card").hidden;
+    $("hq-modes").hidden = newDetective;
+    $("missions").hidden = newDetective;
+    $("hq-socials").hidden = newDetective;
+    $("hq-about").hidden = newDetective;
+    $("btn-stats").hidden = false;
+    ["btn-board", "btn-friends", "btn-shop", "btn-ach", "btn-past"].forEach(function (id) {
+      $(id).hidden = newDetective || (id === "btn-board" || id === "btn-friends" || id === "btn-past") && $(id).hidden;
+    });
   }
   // A v2 story on HQ: the scene in a photo, five chapter pins on a red thread, and the story's suspects.
   // A story day (ed.ch): the pins are the five story days from ed.week (its first day); earlier days come from this player's history.
@@ -1740,7 +1753,7 @@
     (c.mode === "planted" ? $("task") : $("facts-h")).scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
     if (run.kind === "train" && !S.settings.tutorialDone) {
       run.coachStep = 3;
-      coach($("clues"), "Good! Now prove it. Tap the fact that shows " + c.suspects[c.answer].name + "'s story can't be true, then press Present proof.", "");
+      coach($("clues"), "Good! Now prove it. Tap " + (c.proof.length > 1 ? "the " + c.proof.length + " facts together" : "the fact") + " that show" + (c.proof.length > 1 ? "" : "s") + " " + c.suspects[c.answer].name + "'s story can't be true, then press Present proof.", "");
     }
   }
   // Step 2: point at the proof. Needs exactly the facts (or the story) that show it.
@@ -1933,9 +1946,9 @@
     S.settings.tutorialDone = true;
     persist();
     setVerdict({
-      head: run.wrong ? "Case closed." : pick(CAUGHT), good: true, rewards: rw(r.coins, r.xp), sub: answerLine(),
-      story: "That's the whole job: check every story against the facts, then prove the lie. Your first real case is waiting in Career, Book 1.",
-      next: "Start Career: Book 1"
+      head: run.wrong ? "Case closed." : pick(CAUGHT), good: true, rewards: "", sub: answerLine(),
+      story: "You connected two facts to break an alibi. Today’s case file is ready when you are.",
+      next: "Open headquarters"
     });
     if (r.coins) FX.float("+" + r.coins, $("coins"), "coin");
     renderCoins(true);
@@ -2004,7 +2017,7 @@
     $("verdict").hidden = true;
     if (run.kind === "friend") { openWrite(); return; }
     if (run.kind === "room") { if (room) { show("room"); setHud("Live room", "Room " + room.code); renderRoom(); } else goHQ(); return; }
-    if (run.kind === "train") { run = null; if (needsSetup()) openSetup(function () { Book.start(); }); else Book.start(); return; }
+    if (run.kind === "train") { run = null; goHQ(); return; }
     if (run.kind === "rush") {
       if (run.lives <= 0 || run.time <= 0) { outOfLives(); return; }
       nextRush();
@@ -3005,7 +3018,7 @@
     WL.track("challenge_open", { day: c.day, played: !!h });
     if (c.day > TODAY) {
       notice({ icon: "⚔️", title: c.name + " challenged you!", text: "Their Daily #" + c.day + " starts tomorrow where you live. Come back then to take them on.", yes: "OK" });
-      return;
+      return false;
     }
     S.challenge = c; persist();
     if (h) {
@@ -3013,15 +3026,10 @@
       countWin(v, c);
       notice({ icon: v.win ? "🏆" : "⚔️", eyebrow: "Daily #" + c.day + " challenge", title: v.head, html: v.html, yes: "Send a rematch", no: "Close",
         onYes: function () { var hp = { results: h.grid.split(""), elapsed: h.time * 1000 }; shareOut(dailyShareText(c.day, hp, false, 0), "", dailyCard(c.day, hp, false, 0)); } });
-      return;
+      return false;
     }
-    notice({
-      icon: "⚔️", eyebrow: "Daily #" + c.day + " challenge", title: c.name + " challenged you!",
-      text: "They caught <b>" + scoreOf(c.grid.split("")) + " of 5</b> liars in <b>" + WL.fmtTime(c.time * 1000) + "</b>. Same cases, one try each. Can you beat that?",
-      html: '<div class="res-grid small">' + cells(c.grid.split(""), 5) + "</div>",
-      yes: "Accept the challenge", no: "Later",
-      onYes: function () { startDaily(c.day, c.day === TODAY ? undefined : "practice"); }
-    });
+    toast(c.name + " challenged you. Same case, one try.", "gold", 3600);
+    return true;
   }
 
   /* ---------- what's next after a Daily ---------- */
@@ -4608,7 +4616,11 @@
       return;
     }
     var ch = parseChallenge(Plat.inviteParam("c"));
-    if (ch) { handleChallenge(ch); goHQ(); return; }
+    if (ch) {
+      if (handleChallenge(ch)) startDaily(ch.day, ch.day === TODAY ? undefined : "practice");
+      else goHQ();
+      return;
+    }
     var fc = lbOn() ? LB.friends.clean(Plat.inviteParam("f")) : "";
     if (fc) { goHQ(); openFriends(fc); return; }
     if (lbOn() && Plat.inviteParam("g")) { // an old Friend group link

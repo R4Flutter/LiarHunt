@@ -828,20 +828,20 @@
     return list;
   }
 
-  /* ---------- the training case ----------
-     Every new player starts here, with the coach, before Career (Book 1, js/book.js) or the Daily. */
+  /* ---------- the first case ----------
+     Every new player starts with a short, grown-up deduction before they see Career or the Daily. */
   var TUTORIAL = {
-    title: "The Missing Cupcakes",
-    setup: "A box of cupcakes vanished from the school kitchen.",
-    clues: ["It rained hard all afternoon.", "The kitchen door was locked at 3 PM.", "The cupcakes were last seen at 2 PM."],
+    title: "The Last Ferry",
+    setup: "A rare coin disappeared from the harbor museum at 8:19 PM. The last ferry reached the pier at 8:10 PM.",
+    clues: ["The last ferry reached the harbor pier at 8:10 PM.", "The trip from the harbor pier to the museum takes at least 18 minutes by car.", "The museum camera was working at 8:19 PM."],
     suspects: [
-      { name: "Mia", role: "Student", says: "I played football outside all afternoon. The sun was shining!" },
-      { name: "Leo", role: "Teacher", says: "I was marking tests in my classroom until four." },
-      { name: "Rosa", role: "Cook", says: "I locked the kitchen at three and went home with my umbrella." }
+      { name: "Mara", role: "Ferry passenger", says: "I left the ferry at 8:10 and reached the museum before 8:19." },
+      { name: "Jon", role: "Night guard", says: "I was at the museum when the camera recorded the coin case at 8:19." },
+      { name: "Elena", role: "Dock worker", says: "I was still tying the ferry at the harbor after it arrived." }
     ],
     answer: 0,
-    proof: [0],
-    why: "It rained hard all afternoon, so there was no sunshine for Mia to play football in."
+    proof: [0, 1],
+    why: "Mara could not leave the ferry at 8:10 and reach the museum by 8:19: the journey takes at least 18 minutes."
   };
   function tutorialCase() { return prepHand(TUTORIAL, "easy", rngFrom("wl-career-1")); }
 
