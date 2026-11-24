@@ -357,12 +357,14 @@
     renderCoins(false);
     // A first visit has one job: start or continue an investigation. Everything else remains available
     // once the player has enough context to choose deliberately.
-    $("coins").hidden = newDetective;
-    $("season-card").hidden = newDetective || $("season-card").hidden;
-    $("hq-modes").hidden = newDetective;
-    $("missions").hidden = newDetective;
-    $("hq-socials").hidden = newDetective;
-    $("hq-about").hidden = newDetective;
+    // hq-socials and hq-about are web-only: the CrazyGames build has no such elements
+    var hide = function (id, h) { var e = $(id); if (e) e.hidden = h; };
+    hide("coins", newDetective);
+    hide("season-card", newDetective || $("season-card").hidden);
+    hide("hq-modes", newDetective);
+    hide("missions", newDetective);
+    hide("hq-socials", newDetective);
+    hide("hq-about", newDetective);
     $("btn-stats").hidden = false;
     ["btn-board", "btn-friends", "btn-shop", "btn-ach", "btn-past"].forEach(function (id) {
       $(id).hidden = newDetective || (id === "btn-board" || id === "btn-friends" || id === "btn-past") && $(id).hidden;
@@ -1948,7 +1950,7 @@
     setVerdict({
       head: run.wrong ? "Case closed." : pick(CAUGHT), good: true, rewards: "", sub: answerLine(),
       story: "You connected two facts to break an alibi. Today’s case file is ready when you are.",
-      next: "Open headquarters"
+      next: "Open today's case"
     });
     if (r.coins) FX.float("+" + r.coins, $("coins"), "coin");
     renderCoins(true);
@@ -2017,7 +2019,8 @@
     $("verdict").hidden = true;
     if (run.kind === "friend") { openWrite(); return; }
     if (run.kind === "room") { if (room) { show("room"); setHud("Live room", "Room " + room.code); renderRoom(); } else goHQ(); return; }
-    if (run.kind === "train") { run = null; goHQ(); return; }
+    // after the first case: straight into today's case (the HQ button beside it stays for players who want a look around)
+    if (run.kind === "train") { run = null; if (S.daily && S.daily.day === TODAY && S.daily.done) goHQ(); else startDaily(TODAY); return; }
     if (run.kind === "rush") {
       if (run.lives <= 0 || run.time <= 0) { outOfLives(); return; }
       nextRush();

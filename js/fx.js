@@ -65,7 +65,9 @@
 
   /* ---------- floating text ("+20 XP") ---------- */
   function float(text, el, cls) {
-    var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    // no target, or a hidden one (new players' HQ hides the coins): float from the middle, not the top-left corner
+    if (!r || (!r.width && !r.height)) r = { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
     var f = document.createElement("div");
     f.className = "fx-float " + (cls || "");
     f.textContent = text;

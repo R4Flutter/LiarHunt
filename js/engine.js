@@ -832,16 +832,17 @@
      Every new player starts with a short, grown-up deduction before they see Career or the Daily. */
   var TUTORIAL = {
     title: "The Last Ferry",
-    setup: "A rare coin disappeared from the harbor museum at 8:19 PM. The last ferry reached the pier at 8:10 PM.",
-    clues: ["The last ferry reached the harbor pier at 8:10 PM.", "The trip from the harbor pier to the museum takes at least 18 minutes by car.", "The museum camera was working at 8:19 PM."],
+    // Mara never says when the ferry got in, so both facts are needed: neither one alone breaks her story.
+    setup: "A rare coin vanished from the harbor museum tonight. Three people tell the police where they were.",
+    clues: ["The last ferry reached the harbor pier at 8:10 PM.", "The drive from the harbor pier to the museum takes at least 18 minutes.", "The museum alarm went off at 8:19 PM."],
     suspects: [
-      { name: "Mara", role: "Ferry passenger", says: "I left the ferry at 8:10 and reached the museum before 8:19." },
-      { name: "Jon", role: "Night guard", says: "I was at the museum when the camera recorded the coin case at 8:19." },
-      { name: "Elena", role: "Dock worker", says: "I was still tying the ferry at the harbor after it arrived." }
+      { name: "Mara", role: "Ferry passenger", says: "I came in on the last ferry and drove straight here. I saw Jon at the coin case at 8:19." },
+      { name: "Jon", role: "Night guard", says: "I ran to the coin case when the alarm went off at 8:19." },
+      { name: "Elena", role: "Dock worker", says: "I tied up the last ferry at the pier, then ate my dinner on board." }
     ],
     answer: 0,
     proof: [0, 1],
-    why: "Mara could not leave the ferry at 8:10 and reach the museum by 8:19: the journey takes at least 18 minutes."
+    why: "The last ferry got in at 8:10 and the drive takes at least 18 minutes, so Mara couldn't reach the museum before 8:28."
   };
   function tutorialCase() { return prepHand(TUTORIAL, "easy", rngFrom("wl-career-1")); }
 
