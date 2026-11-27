@@ -269,7 +269,7 @@
     if (s.type === "hunch") { var h = S.hunches[n]; return "<p>Your hunch: <b>" + esc(h ? ST.people[h].name : "none") + "</b></p>"; }
     if (s.type === "records") return '<div class="caption"><span class="tag">Found</span>' + esc(s.why) + "</div>";
     if (s.type === "timeline") return '<ol class="tl-built">' + s.order.map(function (id) { return "<li>" + esc(s.events.filter(function (e) { return e.id === id; })[0].text) + "</li>"; }).join("") + "</ol>";
-    if (s.type === "report") return "<p>Report filed. Every answer confirmed.</p>";
+    if (s.type === "report") return p.assisted ? "<p>The chief filed the true report after your refiles ran out. No stamps this time.</p>" : "<p>Report filed. Every answer confirmed.</p>";
     return "";
   }
 
@@ -315,7 +315,8 @@
       return '<div class="report">' + s.parts.map(function (q, k) {
         var locked = p.locked.indexOf(k) >= 0, sel = p.picks["q" + k];
         return '<div class="rq' + (locked ? " locked" : "") + '"><b>' + esc(q.q) + '</b><div class="chips">' + q.options.map(function (o, j) { return '<button class="chip" data-act="rq" data-i="' + i + '" data-q="' + k + '" data-j="' + j + '" aria-pressed="' + (sel === j) + '"' + (locked ? " disabled" : "") + ">" + (locked && sel === j ? icon("check") : "") + esc(o) + "</button>"; }).join("") + "</div></div>";
-      }).join("") + '</div><div class="btn-row"><button class="btn red" data-act="submit" data-i="' + i + '">File the report</button></div><p class="status" id="st' + i + '" aria-live="polite">Answers are checked three at a time. Guessing costs you a stamp.</p>';
+      }).join("") + '</div><div class="btn-row"><button class="btn red" data-act="submit" data-i="' + i + '">' + esc(refileLabel(p)) + '</button></div><p class="status" id="st' + i + '" aria-live="polite">' +
+        (p.needAd ? "Change what you doubt, then file again. After " + REFILE_ADS + " refiles the chief files it for you." : "You only learn how many answers are right, not which. The first filing is free.") + "</p>";
     }
     return "";
   }
@@ -330,7 +331,7 @@
       var asks = pe.asks.filter(function (a) { return have.indexOf(a.about) >= 0 && p.asked.indexOf(pe.who + ":" + a.about) < 0; });
       return '<div class="person' + (caught ? " caught" : "") + '" id="p-' + pe.who + '"><div class="face"><img class="calm" src="' + img(pp.img, "sm") + '" alt=""><img class="caught" src="' + img(pp.caught, "sm") + '" alt=""></div>' +
         '<div><div class="who"><b>' + esc(pp.name) + "</b><span>" + esc(pp.role) + '</span></div><div class="lines">' +
-        lines.map(function (l) { var cls = (p.sel === l.id ? " sel" : "") + (p.caughtWho && l.id === s.lie.line ? " lie" : "") + (p.tried.indexOf("line:" + l.id) >= 0 ? " tried" : "") + (l.fresh ? " new" : ""); return '<button class="line' + cls + '" data-act="line" data-i="' + i + '" data-line="' + l.id + '" data-who="' + pe.who + '">' + esc(l.text) + "</button>"; }).join("") +
+        lines.map(function (l) { var cls = (p.sel === l.id ? " sel" : "") + (p.caughtWho && l.id === s.lie.line ? " lie" : "") + (l.fresh ? " new" : ""); return '<button class="line' + cls + '" data-act="line" data-i="' + i + '" data-line="' + l.id + '" data-who="' + pe.who + '">' + esc(l.text) + "</button>"; }).join("") +
         "</div>" + (asks.length ? '<div class="asks"><span class="lbl">Ask about</span>' + asks.map(function (a) { return '<button class="chip ask" data-act="ask" data-i="' + i + '" data-who="' + pe.who + '" data-about="' + a.about + '">' + esc(ev(a.about).title) + "</button>"; }).join("") + "</div>" : "") + "</div></div>";
     }).join("");
     var bar = "";
@@ -346,7 +347,7 @@
     var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>" + esc(c.day) + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
     return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img("crown") + '" alt="The Peacock Crown, recovered."><span class="big-stamp">CASE CLOSED</span>' +
       '<div class="caption"><span class="tag">03:10 AM, Khalapur toll plaza</span>' + esc(s.epilogue) + "</div>" +
-      '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">He needed money. He copied a card, blinded a camera and gave his conservator a crate of lamps.</p></div></div>' +
+      '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
       (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
       '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p></div></article>";
   }
@@ -359,11 +360,11 @@
     if (p.step >= c.steps.length) return finish(n);
     save(); renderSteps(n, true);
   }
-  function miss(n, i, msg) {
+  function miss(n, i, msg, extra) {
     var p = C(n); p.misses++; save();
     var st = $("#st" + i); if (st) { st.textContent = msg; st.className = "status bad"; }
     shake($("#step" + i));
-    track("miss", { chapter: n, step: i });
+    track("miss", Object.assign({ chapter: n, step: i }, extra || {}));
   }
 
   function onSpot(n, i, k) {
@@ -400,10 +401,10 @@
     var right = p.sel === s.lie.line && ids.length === s.lie.proof.length && s.lie.proof.every(function (x) { return ids.indexOf(x) >= 0; });
     closeDrawer();
     if (!right) {
-      var msg;
-      if (p.sel !== s.lie.line) { if (p.tried.indexOf("line:" + p.sel) < 0) p.tried.push("line:" + p.sel); msg = "That statement holds up. Look again at who could be lying."; }
-      else msg = s.lie.proof.length > 1 && ids.length < 2 ? "Right line. This lie needs two pieces of evidence together." : "Right line, wrong proof. That evidence doesn't break it.";
-      p.sel = null; save(); renderSteps(n, false); miss(n, i, msg);
+      // The same answer whether the line or the proof was wrong, so a guess never confirms who is lying.
+      var result = p.sel !== s.lie.line ? "wrong_line" : "wrong_proof";
+      p.sel = null; save(); renderSteps(n, false);
+      miss(n, i, "That doesn't break it. Compare the times and places in your evidence with what they said.", { result: result });
       return;
     }
     p.caughtWho = s.lie.who; p.sel = null; save();
@@ -421,7 +422,7 @@
   function onRow(n, i, k) {
     var s = stepOf(n, i), p = C(n), row = $$(".ledger-row:not(.head)", $("#step" + i))[k];
     if (+k === s.answer) { row.classList.add("hit"); if (p.found.indexOf(s.gives) < 0) p.found.push(s.gives); bumpDrawer(n); toast("Evidence added: " + ev(s.gives).title); var st = $("#st" + i); st.textContent = s.why; st.className = "status good"; save(); setTimeout(function () { advance(n); }, reduce ? 0 : 1100); }
-    else { if (p.tried.indexOf("row" + k) < 0) p.tried.push("row" + k); row.classList.add("miss"); row.disabled = true; miss(n, i, "Not that line. Look for a copy of Elena's number."); }
+    else { if (p.tried.indexOf("row" + k) < 0) p.tried.push("row" + k); row.classList.add("miss"); row.disabled = true; miss(n, i, s.miss || "Not that line. Read every column again."); }
   }
   function onTl(n, i, id) {
     var s = stepOf(n, i), p = C(n), nextId = s.order[p.tl.length];
@@ -447,13 +448,45 @@
   function onRq(n, i, q, j) { var p = C(n); p.picks["q" + q] = +j; save(); renderSteps(n, false); }
   function onSubmit(n, i) {
     var s = stepOf(n, i), p = C(n), st = $("#st" + i);
-    var open = s.parts.map(function (q, k) { return k; }).filter(function (k) { return p.locked.indexOf(k) < 0; });
-    if (open.some(function (k) { return p.picks["q" + k] == null; })) { st.textContent = "Answer every question first."; st.className = "status bad"; return; }
-    var right = open.filter(function (k) { return p.picks["q" + k] === s.parts[k].answer; });
-    var needNow = Math.min(3, open.length);
-    if (right.length === open.length) { p.locked = s.parts.map(function (q, k) { return k; }); save(); track("case_closed", { story: ST.id }); advance(n); return; }
-    if (right.length >= needNow) { right.forEach(function (k) { if (p.locked.indexOf(k) < 0) p.locked.push(k); }); p.misses++; save(); renderSteps(n, false); st = $("#st" + i); st.textContent = right.length + " confirmed. The rest are still wrong."; st.className = "status good"; return; }
-    miss(n, i, "Fewer than " + needNow + " answers are right, so nothing is confirmed.");
+    var all = s.parts.map(function (q, k) { return k; });
+    if (all.some(function (k) { return p.picks["q" + k] == null; })) { st.textContent = "Answer every question first."; st.className = "status bad"; return; }
+    if (p.needAd) return refile(n, i);
+    var right = all.filter(function (k) { return p.picks["q" + k] === s.parts[k].answer; }).length;
+    p.filings = (p.filings || 0) + 1;
+    if (right === all.length) { p.locked = all; save(); track("case_closed", { story: ST.id, filings: p.filings, ads: p.ads || 0 }); advance(n); return; }
+    if ((p.ads || 0) >= REFILE_ADS) {
+      // Out of refiles: the chief files the true report. The story still ends; the chapter gets no stamps.
+      p.assisted = true; p.misses++;
+      all.forEach(function (k) { p.picks["q" + k] = s.parts[k].answer; });
+      p.locked = all; save(); track("case_closed", { story: ST.id, filings: p.filings, ads: p.ads || 0, assisted: true });
+      toast("The chief has filed the report for you.");
+      advance(n); return;
+    }
+    // Only the count, never which ones: a guess can't lock answers in. The first filing is free; each refile costs a rewarded ad.
+    p.needAd = true; save(); renderSteps(n, false);
+    miss(n, i, right + " of " + all.length + " answers are right. Check your notebook, then file again.", { right: right, filings: p.filings });
+  }
+  var REFILE_ADS = 3;
+  function refileLabel(p) {
+    var left = REFILE_ADS - (p.ads || 0);
+    if (!p.needAd) return "File the report";
+    return (hasAds() ? "Watch an ad to file again" : "File again") + " (" + left + " left)";
+  }
+  // Rewarded-ad hook. The Case Week page doesn't load js/ads.js yet, so with no ad layer the reward is free.
+  function hasAds() { return !!(window.WLAds && window.WLAds.rewarded); }
+  function rewarded(name) {
+    if (!hasAds()) return Promise.resolve(true);
+    try { return window.WLAds.rewarded(name).then(function (ok) { return ok !== false; }, function () { return true; }); } catch (e) { return Promise.resolve(true); }
+  }
+  function refile(n, i) {
+    var p = C(n), btn = $('#step' + i + ' [data-act="submit"]');
+    if (btn) btn.disabled = true;
+    rewarded("report_refile").then(function (ok) {
+      if (btn) btn.disabled = false;
+      if (!ok) { toast("No reward this time. Try again when you're ready."); return; }
+      p.ads = (p.ads || 0) + 1; p.needAd = false; save(); track("report_refile", { chapter: n, ads: p.ads });
+      onSubmit(n, i);
+    });
   }
 
   function hint(n) {
@@ -464,12 +497,19 @@
     if (s.type === "interview") {
       var lie = s.lie, pe = s.people.filter(function (x) { return x.who === lie.who; })[0];
       var hidden = pe.lines.every(function (l) { return l.id !== lie.line; }) && p.asked.indexOf(lie.who + ":" + pe.asks.filter(function (a) { return a.line.id === lie.line; })[0].about) < 0;
-      if (hidden) { var a = pe.asks.filter(function (x) { return x.line.id === lie.line; })[0]; return toast("Ask " + ST.people[lie.who].name.split(" ")[0] + " about: " + ev(a.about).title); }
-      var el = $("#p-" + lie.who); if (el) { shake(el); el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }
-      return toast("Listen closely to " + ST.people[lie.who].name.split(" ")[0] + ".");
+      // The magnifier points at evidence, never at a person: the player still has to make the link (D-006).
+      if (hidden) { var a = pe.asks.filter(function (x) { return x.line.id === lie.line; })[0]; return toast("Not everyone has said everything. Ask about: " + ev(a.about).title); }
+      var titles = lie.proof.map(function (x) { return ev(x).title; });
+      return toast(titles.length > 1 ? "Read these together, then every statement: " + titles.join(" + ") : "Read this again, then every statement: " + titles[0]);
     }
-    if (s.type === "records") { var r = $$(".ledger-row:not(.head)", $("#step" + i))[s.answer]; if (r) shake(r); return toast("Look for a card number with a letter after it."); }
+    if (s.type === "records") { var r = $$(".ledger-row:not(.head)", $("#step" + i))[s.answer]; if (r) shake(r); return toast(s.hint || "Read every column of each line."); }
     if (s.type === "timeline") { onTl(n, i, s.order[p.tl.length]); return; }
+    if (s.type === "report") {
+      // Cycles through the questions in order, whatever the player picked, so it never reveals which answer is wrong.
+      var k = (p.hints - 1) % s.parts.length, q = s.parts[k], rq = $$(".rq", $("#step" + i))[k];
+      if (rq) { shake(rq); rq.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }
+      return toast("For “" + q.q + "” reread: " + ev(q.clue).title);
+    }
     if (s.type === "deduce") { var j = -1; s.blanks.forEach(function (b, x) { if (j < 0 && p.blanks[x] !== b.answer) j = x; }); if (j >= 0) { p.blanks[j] = s.blanks[j].answer; p.focus = j; save(); renderSteps(n, false); } return toast("The magnifier filled one blank."); }
     toast("No hint for this step.");
   }
@@ -477,7 +517,7 @@
   function finish(n) {
     var c = chap(n), p = C(n);
     p.done = true; p.step = c.steps.length; p.t = Math.round((Date.now() - p.started) / 1000); p.solvedOn = today();
-    p.stamps = [p.misses === 0, p.t <= (ST.par || 360), p.hints === 0];
+    p.stamps = p.assisted ? [false, false, false] : [p.misses === 0, p.t <= (ST.par || 360), p.hints === 0];
     save(); track("chapter_solved", { chapter: n, time: p.t, misses: p.misses, hints: p.hints });
     renderSteps(n, false);
     setTimeout(function () { debrief(n); }, reduce ? 0 : 500);
@@ -520,7 +560,8 @@
     var c = chap(n), p = C(n), lie = lieOf(c);
     var marks = CH.map(function (x) { var q = S.ch[x.n]; return q && q.done ? (q.stamps.filter(Boolean).length === 3 ? "■" : "▣") : released(x) ? "□" : "·"; }).join(" ");
     var stampTxt = p.stamps.map(function (on) { return on ? "★" : "☆"; }).join("");
-    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + "\n" + marks + "\nhttps://liarhunt.com/";
+    var how = p.assisted ? "Case closed by the chief" : (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + ", " + p.misses + (p.misses === 1 ? " miss" : " misses");
+    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + how + "\n" + marks + "\nhttps://liarhunt.com/";
   }
   function share(n) {
     var t = shareText(n); track("share", { chapter: n });
