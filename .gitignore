@@ -7,3 +7,6 @@ _store
 .worktrees/
 .wrangler/
 .audit-tmp/
+
+# Owner art masters (large PNGs): web versions live in assets/story/
+assets/comic-assets/

@@ -1,12 +1,10 @@
 /* LIARHUNT — service worker: lets the game play offline in the browser.
    Pages, scripts and styles: network first, so a new version shows up straight away.
    Fonts, sounds and images: cache first, they never change. Other sites are left alone. */
-var CACHE = "wl-v14";
+var CACHE = "wl-v15";
 var CORE = [
-  "./", "index.html", "css/style.css",
-  "js/config.js", "js/cases.js", "js/seasons.js", "js/book1.js", "js/engine.js", "js/ads.js", "js/leaderboard.js",
-  "js/platform.js", "js/progress.js", "js/audio.js", "js/fx.js", "js/book.js", "js/art.js", "js/chapter.js", "js/storycheck.js", "js/game.js",
-  "assets/favicon.svg", "assets/icon-192.png",
+  "./", "index.html", "css/caseweek.css", "js/config.js", "js/story-crown-job.js", "js/caseweek.js",
+  "assets/favicon.svg", "assets/icon-192.png", "assets/story/crown-job/logo-sm.webp",
   "assets/fonts/big-shoulders-display-latin-900-normal.woff2", "assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2"
 ];
 
@@ -26,7 +24,7 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET" || url.origin !== location.origin) return;
   if (req.headers.has("range")) return; // streamed music asks for byte ranges: the browser handles those itself
   var key = url.origin + url.pathname; // one cache entry per file, whatever the ?query
-  var media = /\.(woff2|mp3|png|svg|ico)$/.test(url.pathname);
+  var media = /\.(woff2|mp3|png|svg|ico|webp|jpg)$/.test(url.pathname);
   e.respondWith(caches.open(CACHE).then(function (c) {
     if (media) {
       return c.match(key).then(function (hit) {

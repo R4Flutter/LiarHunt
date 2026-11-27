@@ -11,3 +11,6 @@ docs
 wrangler.jsonc
 .assetsignore
 .gitignore
+
+# Owner art masters (large PNGs): only the web versions in assets/story/ are served
+assets/comic-assets

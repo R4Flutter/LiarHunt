@@ -1,0 +1,609 @@
+/*
+  LIARHUNT, Case Week: one crime a week, a chapter a day.
+  Plays window.LH_STORY (js/story-*.js). Every chapter: search, question and present, deduce, hunch.
+  The finale is a report checked three answers at a time. Progress lives in localStorage (CW_KEY);
+  the classic game's save ("whoslying:v1") is never touched.
+  Test another day with ?dev=1&date=YYYY-MM-DD.
+*/
+(function () {
+  "use strict";
+
+  var ST = window.LH_STORY;
+  var ART = ST.art;
+  var CW_KEY = "liarhunt:caseweek:v1";
+  var app = document.getElementById("app");
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- icons (Phosphor, regular) ---------- */
+  var P = {
+    lock: "M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z",
+    back: "M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z",
+    share: "M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z",
+    lens: "M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z",
+    bell: "M168,224a8,8,0,0,1-8,8H96a8,8,0,1,1,0-16h64A8,8,0,0,1,168,224Zm53.85-32A15.8,15.8,0,0,1,208,200H48a16,16,0,0,1-13.8-24.06C39.75,166.38,48,139.34,48,104a80,80,0,1,1,160,0c0,35.33,8.26,62.38,13.81,71.94A15.89,15.89,0,0,1,221.84,192ZM208,184c-7.73-13.27-16-43.95-16-80a64,64,0,1,0-128,0c0,36.06-8.28,66.74-16,80Z",
+    folder: "M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z",
+    x: "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
+    check: "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"
+  };
+  function icon(n, cls) { return '<svg class="' + (cls || "ico") + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="' + P[n] + '"/></svg>'; }
+
+  /* ---------- helpers ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function img(name, size) { return ART + name + (size === "sm" ? "-sm" : "") + ".webp"; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
+  function track(ev, p) { try { if (window.gtag) window.gtag("event", ev, p || {}); } catch (e) { /* ignore */ } }
+  function toast(t) { var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 2700); }
+  function shake(el) { if (!el || reduce) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+  function seeded(arr, seed) { var a = arr.slice(), s = seed; for (var i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; var j = Math.floor(s / 233280 * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  /* ---------- the date (the player's own clock) ---------- */
+  var qs = new URLSearchParams(location.search);
+  var DEV = qs.get("dev") === "1" && /^\d{4}-\d{2}-\d{2}$/.test(qs.get("date") || "") ? qs.get("date") : null;
+  function today() { return DEV || iso(new Date()); }
+  function nowFor(dateISO) { var d = new Date(); if (DEV) { var p = DEV.split("-"); d.setFullYear(+p[0], +p[1] - 1, +p[2]); } return d; }
+  function untilDate(dateISO) {
+    var p = dateISO.split("-"), t = new Date(+p[0], +p[1] - 1, +p[2], 0, 0, 0), n = nowFor();
+    var s = Math.max(0, Math.floor((t - n) / 1000));
+    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return (d ? d + "d " : "") + pad(h) + ":" + pad(m) + ":" + pad(x);
+  }
+  function dayLabel(dateISO) { var p = dateISO.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); }
+
+  /* ---------- state ---------- */
+  function fresh() { return { v: 1, story: ST.id, ch: {}, hunches: {}, best: 0, seen: {} }; }
+  var S = (function () { try { var s = JSON.parse(localStorage.getItem(CW_KEY)); if (s && s.v === 1) { if (s.story !== ST.id) { s.story = ST.id; s.ch = {}; s.hunches = {}; } return s; } } catch (e) { /* private mode */ } return fresh(); })();
+  function save() { try { localStorage.setItem(CW_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: play continues in memory */ } }
+  function C(n) { return S.ch[n] || (S.ch[n] = { step: 0, found: [], asked: [], tried: [], misses: 0, hints: 0, started: 0, done: false, blanks: {}, tl: [], locked: [], picks: {} }); }
+
+  var CH = ST.chapters;
+  function chap(n) { return CH[n - 1]; }
+  function released(c) { return c.date <= today(); }
+  function current() { var cur = null; CH.forEach(function (c) { if (released(c)) cur = c; }); return cur; }
+  function nextUnreleased() { for (var i = 0; i < CH.length; i++) if (!released(CH[i])) return CH[i]; return null; }
+  function findingOf(c) { var f = null; c.steps.forEach(function (s) { if (s.finding) f = s.finding; }); return f; }
+  function lieOf(c) { var l = null; c.steps.forEach(function (s) { if (s.lie) l = s.lie; }); return l; }
+
+  function streak() {
+    var list = CH.filter(released), cur = 0, freeze = 1, t = today();
+    for (var i = list.length - 1; i >= 0; i--) {
+      var c = list[i], p = S.ch[c.n];
+      if (p && p.done && p.solvedOn === c.date) { cur++; continue; }
+      if (c.date === t) continue;            // today's chapter is still open: it can't break the streak yet
+      if (freeze > 0) { freeze--; continue; } // one free miss a week
+      break;
+    }
+    if (cur > (S.best || 0)) { S.best = cur; save(); }
+    return cur;
+  }
+
+  /* evidence available inside chapter n: the starting file, what you found, and every earlier finding (briefed if not earned) */
+  function evidenceFor(n) {
+    var c = chap(n), p = C(n), list = [];
+    (c.start || []).forEach(function (id) { list.push(id); });
+    p.found.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); });
+    for (var k = 1; k < n; k++) { var f = findingOf(chap(k)); if (f) list.push(f); }
+    return list;
+  }
+  function ev(id) {
+    if (ST.evidence[id]) return ST.evidence[id];
+    if (ST.findings[id]) { var k = +id.slice(1); var earned = S.ch[k] && S.ch[k].done; return { kind: "Finding", title: "Chapter " + k + " finding", source: earned ? "Your notebook" : "Case so far", time: "", text: ST.findings[id], finding: true }; }
+    return { title: id, text: "" };
+  }
+
+  /* ---------- top bar ---------- */
+  function bar(inner) {
+    var s = streak();
+    var tally = ""; for (var i = 0; i < Math.min(s, 9); i++) tally += "<i" + ((i + 1) % 5 === 0 ? ' class="x"' : "") + "></i>";
+    return '<header class="bar"><div class="wrap bar-in">' + inner +
+      '<div class="streak" title="Chapters solved on their day in a row">' + (s ? '<span class="tally" aria-hidden="true">' + tally + "</span>" + s + " <small>day streak</small>" : "<small>No streak yet</small>") + "</div>" +
+      "</div></header>";
+  }
+  function logoBtn() { return '<a class="logo" href="#/" aria-label="LiarHunt home"><img src="' + img("logo", "sm") + '" alt="LiarHunt" width="600" height="312"></a>'; }
+
+  /* =====================================================================================
+     TODAY
+     ===================================================================================== */
+  function renderToday() {
+    var cur = current(), first = CH[0], last = CH[CH.length - 1];
+    var lastDone = S.ch[last.n] && S.ch[last.n].done;
+    var card;
+    if (!cur) {
+      card = '<div class="meta"><span>' + esc(first.day) + "</span><span>Chapter 1 of " + CH.length + "</span></div>" +
+        "<h2>" + esc(first.title) + '</h2><p class="prev">' + esc(first.teaser) + "</p>" +
+        '<div class="row"><span>Unseals in</span><span class="countdown" data-cd="' + first.date + '">' + untilDate(first.date) + "</span></div>" +
+        '<div class="row"><button class="btn" data-act="remind">' + icon("bell") + "Remind me</button></div>";
+    } else if (lastDone || (cur.n === last.n && S.ch[last.n] && S.ch[last.n].done)) {
+      card = '<div class="meta"><span>Case closed</span><span>' + CH.length + " of " + CH.length + "</span></div>" +
+        "<h2>Case closed</h2><p class=\"prev\">" + esc(last.steps[0].epilogue || "") + "</p>" +
+        '<div class="row"><span>Next case in</span><span class="countdown" data-cd="' + ST.next.date + '">' + untilDate(ST.next.date) + "</span></div>" +
+        '<div class="row"><a class="btn" href="#/ch/' + last.n + '">Read the final report</a><button class="btn ghost" style="color:var(--ink);border-color:var(--ink)" data-act="remind">' + icon("bell") + "Remind me</button></div>";
+    } else {
+      var p = S.ch[cur.n], nxt = nextUnreleased();
+      if (p && p.done) {
+        var lie = lieOf(cur), who = lie ? ST.people[lie.who].name : "";
+        card = '<div class="meta"><span>' + esc(cur.day) + "</span><span>Chapter " + cur.n + " of " + CH.length + " solved in " + fmt(p.t) + "</span></div>" +
+          "<h2>" + (who ? "You caught " + esc(who.split(" ")[0]) : esc(cur.title)) + "</h2>" +
+          '<div class="stamps-mini" aria-label="' + p.stamps.filter(Boolean).length + ' of 3 stamps">' + p.stamps.map(function (on) { return "<i" + (on ? ' class="on"' : "") + "></i>"; }).join("") + "</div>" +
+          (nxt ? '<p class="prev"><b>Next, ' + esc(nxt.day) + ":</b> " + esc(nxt.teaser) + '</p><div class="row"><span>Chapter ' + nxt.n + ' unseals in</span><span class="countdown" data-cd="' + nxt.date + '">' + untilDate(nxt.date) + "</span></div>" : "") +
+          '<div class="row"><button class="btn red" data-act="share" data-n="' + cur.n + '">' + icon("share") + 'Share</button><button class="btn" data-act="remind">' + icon("bell") + "Remind me</button></div>";
+      } else {
+        var started = p && p.started;
+        var prevF = cur.n > 1 ? ST.findings[findingOf(chap(cur.n - 1))] : "";
+        card = '<div class="meta"><span class="open-dot">Open now</span><span>' + esc(cur.day) + "</span><span>Chapter " + cur.n + " of " + CH.length + "</span></div>" +
+          "<h2>" + esc(cur.title) + "</h2>" +
+          (prevF ? '<p class="prev"><b>Previously.</b> ' + esc(prevF) + "</p>" : '<p class="prev">' + esc(cur.intro) + "</p>") +
+          '<div class="row"><a class="btn red" href="#/ch/' + cur.n + '">' + (started ? "Continue chapter " : "Open chapter ") + cur.n + ' <span class="arr">&rarr;</span></a><span class="hint">About 6 minutes. Search, question, catch the lie.</span></div>';
+        var missed = CH.filter(function (c) { return released(c) && c.n < cur.n && !(S.ch[c.n] && S.ch[c.n].done); });
+        if (missed.length) card += '<p class="hint" style="font-size:.92rem;color:var(--ink-2)">New this week? Catch up on <a class="link" href="#/ch/' + missed[0].n + '">chapter ' + missed[0].n + "</a> first, or jump straight in. You'll get a briefing.</p>";
+      }
+    }
+
+    var html = bar(logoBtn()) +
+      '<main id="main" class="view">' +
+      '<section class="hero" aria-labelledby="story-title"><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall) + '"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="Vault 3 at night: an empty glass case on a red cushion, the vault door open." fetchpriority="high"></picture>' +
+      '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title"><span><i>The Crown</i></span><span><i>Job</i></span></h1>' +
+      '<p class="hook">' + esc(ST.hook) + " <b>One chapter a day. Find the liar, prove it, close the case.</b></p>" +
+      '<div class="today-card">' + card + "</div></div></section>" +
+      '<div class="wrap">' + weekStrip() + lineup() + notebook() + howTo() + "</div>" +
+      '<footer class="wrap foot"><span>LiarHunt. A new case every week, Monday to Saturday.</span><span><a href="privacy.html">Privacy</a></span></footer>' +
+      "</main>";
+    app.innerHTML = html;
+    document.title = "LiarHunt: " + ST.title + ", a detective game in daily chapters";
+  }
+
+  function weekStrip() {
+    var days = [];
+    CH.forEach(function (c, i) {
+      days.push(c);
+      if (c.day === "Saturday" && i < CH.length - 1) days.push({ off: true, date: "", day: "Sunday" });
+    });
+    var cur = current();
+    var tiles = days.map(function (c) {
+      if (c.off) return '<div class="day off" aria-label="Sunday, no chapter"><span class="d">Sunday</span><span class="n">&ndash;</span><span class="s">No chapter. Rest.</span></div>';
+      var p = S.ch[c.n], rel = released(c), done = p && p.done;
+      var cls = done ? "done" : rel ? (cur && cur.n === c.n ? "open" : "open") : "sealed";
+      var inner = '<span class="d">' + esc(dayLabel(c.date)) + '</span><span class="n">' + c.n + '</span><span class="t">' + (rel ? esc(c.title) : icon("lock", "lock") + " Sealed") + "</span>" +
+        '<span class="s">' + (done ? "Solved in " + fmt(p.t) + " &middot; " + p.stamps.filter(Boolean).length + "/3" : rel ? (p && p.started ? "In progress" : "Open now") : "Unseals " + esc(dayLabel(c.date))) + "</span>";
+      if (cls === "open" && !(cur && cur.n === c.n)) cls = "open catch";
+      return rel ? '<a class="day ' + cls + '" href="#/ch/' + c.n + '">' + inner + "</a>" : '<div class="day sealed">' + inner + "</div>";
+    }).join("");
+    return '<section class="sec" aria-labelledby="wk"><div class="sec-h"><h2 id="wk">This week</h2><p>One crime, ' + CH.length + " chapters. Each one unseals at midnight on your own clock.</p></div>" +
+      '<div class="week">' + tiles + "</div></section>";
+  }
+
+  function liedSet() { var set = {}; CH.forEach(function (c) { var p = S.ch[c.n], l = lieOf(c); if (p && p.done && l) set[l.who] = (set[l.who] || 0) + 1; if (p && p.done && c.steps[0].mastermind) set[c.steps[0].mastermind] = (set[c.steps[0].mastermind] || 0) + 1; }); return set; }
+  function lineup() {
+    var lied = liedSet();
+    var cards = Object.keys(ST.people).map(function (k) {
+      var pp = ST.people[k], l = lied[k];
+      return '<button class="suspect' + (l ? " lied" : "") + '" data-act="person" data-who="' + k + '" aria-label="' + esc(pp.name + ", " + pp.role + (l ? ", caught lying" : "")) + '"><span class="fig">' +
+        '<img class="calm" src="' + img(pp.img) + '" alt="" loading="lazy" width="900" height="900"><img class="caught" src="' + img(pp.caught) + '" alt="" loading="lazy" width="900" height="900">' +
+        (l ? '<span class="stamp">LIED</span>' : "") + '</span><span class="plate"><b>' + esc(pp.name) + "</b><span>" + esc(pp.role) + "</span></span></button>";
+    }).join("");
+    var count = Object.keys(lied).length;
+    return '<section class="sec" aria-labelledby="pi"><div class="sec-h"><h2 id="pi">Persons of interest</h2><p>' + (count ? count + " caught lying so far. Someone is still hiding something." : "Five people were near the vault tonight. Every one of them has a story.") + '</p></div><div class="lineup"><div class="lineup-in">' + cards + "</div></div></section>";
+  }
+
+  function notebook() {
+    var items = [], night = [];
+    CH.forEach(function (c) {
+      var p = S.ch[c.n];
+      if (p && p.done) {
+        var f = findingOf(c); if (f) items.push('<li class="caption"><span class="tag">' + esc(c.day) + ", chapter " + c.n + "</span>" + esc(ST.findings[f]) + "</li>");
+        (c.timeline || []).forEach(function (t) { night.push(t); });
+      }
+    });
+    night.sort(function (a, b) { var ka = a[0] < "12" ? "z" + a[0] : a[0], kb = b[0] < "12" ? "z" + b[0] : b[0]; return ka < kb ? -1 : 1; });
+    var left = CH.filter(function (c) { return !(S.ch[c.n] && S.ch[c.n].done); }).length;
+    var nightHtml = night.map(function (t) { return '<li class="key"><time>' + esc(t[0]) + "</time><i></i><span>" + esc(t[1]) + "</span></li>"; }).join("") +
+      '<li class="key"><time>21:30</time><i></i><span>The vault alarm rings. The crown is gone.</span></li>' +
+      (left ? '<li class="unknown"><time>?</time><i></i><span>' + left + (left === 1 ? " chapter" : " chapters") + " of the night still unknown</span></li>" : "");
+    return '<section class="sec two" aria-label="Your notebook and the night">' +
+      '<div><div class="sec-h"><h2>Your notebook</h2></div>' + (items.length ? '<ul class="notes">' + items.join("") + "</ul>" : '<p class="empty-note">Empty for now. Every chapter you solve adds one finding here, and later chapters depend on it.</p>') + "</div>" +
+      '<div><div class="sec-h"><h2>The night</h2></div><ol class="night">' + nightHtml + "</ol></div></section>";
+  }
+
+  function howTo() {
+    return '<section class="sec" aria-labelledby="how"><div class="sec-h"><h2 id="how">How it works</h2></div><ol class="how">' +
+      '<li class="caption"><b>Search the scene.</b> Tap what looks wrong. Every clue goes into your evidence.</li>' +
+      '<li class="caption"><b>Question the suspects.</b> Ask about what you found, then present the proof on the line that can&rsquo;t be true.</li>' +
+      '<li class="caption"><b>Close the case.</b> Each chapter adds to your notebook. On the last day you write the final report.</li></ol></section>';
+  }
+
+  /* =====================================================================================
+     CHAPTER
+     ===================================================================================== */
+  var clockTimer = null;
+  function renderChapter(n) {
+    var c = chap(n);
+    if (!c || !released(c)) { location.hash = "#/"; return; }
+    var p = C(n);
+    if (!p.started) { p.started = Date.now(); save(); track("chapter_start", { chapter: n, story: ST.id }); }
+    var splashImg = c.steps[0].img || ST.cover.wide;
+    var briefing = "";
+    if (n > 1) {
+      var unearned = []; for (var k = 1; k < n; k++) if (!(S.ch[k] && S.ch[k].done)) unearned.push(k);
+      if (unearned.length) briefing = '<div class="caption"><span class="tag">Case so far</span>You joined mid-week, so here&rsquo;s the briefing. Earlier findings are in your evidence. ' + esc(ST.findings[findingOf(chap(n - 1))]) + "</div>";
+    }
+    var dots = c.steps.map(function (s, i) { return '<i class="' + (i < p.step || p.done ? "done" : i === p.step ? "now" : "") + '"></i>'; }).join("");
+    app.innerHTML =
+      '<header class="bar"><div class="wrap ch-bar"><a class="back" href="#/">' + icon("back") + 'Case</a><span class="mono">Ch. ' + n + " of " + CH.length + '</span><span class="steps-dots" aria-hidden="true">' + dots + '</span><span class="clock" id="clock" aria-label="Time on this chapter"></span>' +
+      '<button class="iconbtn" data-act="hint" title="Magnifier: a hint for this step" aria-label="Use the magnifier for a hint">' + icon("lens") + "</button></div></header>" +
+      '<main id="main" class="view"><section class="splash"><img src="' + img(splashImg, "sm") + '" alt=""><div class="wrap splash-in"><span class="chno">' + esc(c.day) + " &middot; Chapter " + n + "</span><h1>" + esc(c.title) + '</h1><p class="caption">' + esc(c.intro) + "</p>" + briefing + "</div></section>" +
+      '<div class="wrap stage" id="stage"></div></main>' +
+      '<button class="drawer-btn" data-act="drawer" id="drawerBtn">' + icon("folder") + 'Evidence <span class="count" id="evCount">' + evidenceFor(n).length + "</span></button>";
+    renderSteps(n, false);
+    clearInterval(clockTimer);
+    clockTimer = setInterval(function () { var el = $("#clock"); if (!el) return clearInterval(clockTimer); var t = p.done ? p.t : (Date.now() - p.started) / 1000; el.textContent = fmt(t); }, 1000);
+    document.title = "Chapter " + n + ": " + c.title + " | LiarHunt";
+  }
+
+  function renderSteps(n, scrollToNew) {
+    var c = chap(n), p = C(n), stage = $("#stage");
+    var out = "";
+    c.steps.forEach(function (s, i) {
+      if (i > p.step && !p.done) return;
+      var done = i < p.step || p.done;
+      out += '<article class="panel' + (done ? " done" : "") + '" id="step' + i + '" data-step="' + i + '"><div class="panel-h"><span class="k">' + (i + 1) + "</span><h2>" + esc(s.title || stepTitle(s)) + "</h2>" +
+        (done ? "" : '<p class="ask">' + esc(s.ask || stepAsk(s)) + "</p>") + "</div>" +
+        '<div class="panel-b">' + (done ? doneSummary(n, s, i) : stepBody(n, s, i)) + "</div></article>";
+    });
+    if (p.done && c.steps[0].type === "report") out += finalePanel(n);
+    stage.innerHTML = out;
+    var dots = $$(".steps-dots i"); dots.forEach(function (d, i) { d.className = i < p.step || p.done ? "done" : i === p.step ? "now" : ""; });
+    var cnt = $("#evCount"); if (cnt) cnt.textContent = evidenceFor(n).length;
+    if (scrollToNew) { var el = $("#step" + Math.min(p.step, c.steps.length - 1)); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+  }
+  function stepTitle(s) { return { search: "Search", interview: "Question the staff", deduce: "Write it up", hunch: "Your hunch", records: "Read the records", timeline: "Rebuild the hour", report: "The final report" }[s.type]; }
+  function stepAsk(s) { return s.type === "hunch" ? "Who is behind the whole thing? Lock in your hunch. It's revealed when the case closes." : ""; }
+
+  function doneSummary(n, s, i) {
+    var p = C(n);
+    if (s.type === "search") return '<div class="chips">' + s.spots.filter(function (x) { return x.gives; }).map(function (x) { return '<span class="chip on">' + icon("check") + esc(ev(x.gives).title) + "</span>"; }).join("") + "</div>";
+    if (s.type === "interview") { var pp = ST.people[s.lie.who]; return '<div class="confession"><span class="mono">' + esc(pp.name) + ' caught lying</span><q>' + esc(s.confession) + "</q><p>" + esc(s.why) + "</p></div>"; }
+    if (s.type === "deduce") return '<div class="caption"><span class="tag">Added to your notebook</span>' + esc(ST.findings[s.finding]) + "</div>";
+    if (s.type === "hunch") { var h = S.hunches[n]; return "<p>Your hunch: <b>" + esc(h ? ST.people[h].name : "none") + "</b></p>"; }
+    if (s.type === "records") return '<div class="caption"><span class="tag">Found</span>' + esc(s.why) + "</div>";
+    if (s.type === "timeline") return '<ol class="tl-built">' + s.order.map(function (id) { return "<li>" + esc(s.events.filter(function (e) { return e.id === id; })[0].text) + "</li>"; }).join("") + "</ol>";
+    if (s.type === "report") return "<p>Report filed. Every answer confirmed.</p>";
+    return "";
+  }
+
+  function stepBody(n, s, i) {
+    var p = C(n);
+    if (s.type === "search") {
+      var need = s.spots.filter(function (x) { return x.gives; }).length, got = s.spots.filter(function (x) { return x.gives && p.found.indexOf(x.gives) >= 0; }).length;
+      var wide = s.ratio && s.ratio.indexOf("2400") === 0;
+      var spots = s.spots.map(function (x, k) {
+        var seen = (p.seen || []).indexOf(i + ":" + k) >= 0, clue = x.gives && p.found.indexOf(x.gives) >= 0;
+        return '<button class="spot' + (clue ? " clue" : seen ? " seen" : "") + '" style="left:' + x.x + "%;top:" + x.y + "%;width:" + x.r * 2 + '%" data-act="spot" data-i="' + i + '" data-k="' + k + '" aria-label="' + esc(x.label) + '"></button>';
+      }).join("");
+      return '<div class="scene-wrap"><div class="scene' + (wide ? " wide" : "") + '" id="scene' + i + '"><img src="' + img(s.img) + '" alt="' + esc(s.title) + '" draggable="false">' + spots + "</div></div>" +
+        '<div class="found-text" id="look' + i + '" aria-live="polite"><span class="counter">' + got + " of " + need + ' clues found</span><p class="status">Tap anything that looks out of place.</p></div>';
+    }
+    if (s.type === "interview") return interviewBody(n, s, i);
+    if (s.type === "records") {
+      var rows = s.doc.rows.map(function (r, k) { var miss = (p.tried || []).indexOf("row" + k) >= 0; return '<button class="ledger-row' + (miss ? " miss" : "") + '" data-act="row" data-i="' + i + '" data-k="' + k + '"' + (miss ? " disabled" : "") + ">" + r.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</button>"; }).join("");
+      return '<div class="ledger"><div class="ledger-h"><span>' + esc(s.doc.title) + "</span><span>" + esc(s.doc.source) + '</span></div><div class="ledger-row head">' + s.doc.cols.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>" + rows + '</div><p class="status" id="st' + i + '" aria-live="polite"></p>';
+    }
+    if (s.type === "timeline") {
+      var placed = p.tl || [];
+      var left = seeded(s.events, n * 7 + 3).filter(function (e) { return placed.indexOf(e.id) < 0; });
+      return '<ol class="tl-built">' + placed.map(function (id) { return "<li>" + esc(s.events.filter(function (e) { return e.id === id; })[0].text) + "</li>"; }).join("") + "</ol>" +
+        '<div class="tl-pick" id="tl' + i + '">' + left.map(function (e) { return '<button class="chip" data-act="tl" data-i="' + i + '" data-id="' + e.id + '">' + esc(e.text) + "</button>"; }).join("") + '</div><p class="status" id="st' + i + '" aria-live="polite">Your notebook holds the times. Tap the earliest event first.</p>';
+    }
+    if (s.type === "deduce") {
+      var focus = p.focus == null ? 0 : p.focus;
+      var sent = s.parts.map(function (part) {
+        if (typeof part === "string") return esc(part);
+        var v = p.blanks[part];
+        return '<button class="blank' + (v == null ? " empty" : "") + (focus === part ? " focus" : "") + '" data-act="blank" data-i="' + i + '" data-b="' + part + '">' + (v == null ? "&nbsp;?&nbsp;" : esc(s.blanks[part].options[v])) + "</button>";
+      }).join("");
+      var opts = s.blanks[focus].options.map(function (o, k) { return '<button class="chip' + (p.blanks[focus] === k ? " on" : "") + '" data-act="opt" data-i="' + i + '" data-k="' + k + '">' + esc(o) + "</button>"; }).join("");
+      return '<p class="sentence">' + sent + '</p><div class="options" aria-label="Choices for the selected blank">' + opts + '</div><div class="btn-row"><button class="btn red" data-act="check" data-i="' + i + '">Check</button></div><p class="status" id="st' + i + '" aria-live="polite"></p>';
+    }
+    if (s.type === "hunch") {
+      var cur = p.picks.hunch || S.hunches[n] || null;
+      return '<div class="hunch-row">' + Object.keys(ST.people).map(function (k) { var pp = ST.people[k]; return '<button class="hunch-pick" data-act="hunch" data-i="' + i + '" data-who="' + k + '" aria-pressed="' + (cur === k) + '"><img src="' + img(pp.img, "sm") + '" alt="" loading="lazy"><span>' + esc(pp.name.split(" ")[0]) + "</span></button>"; }).join("") +
+        '</div><div class="btn-row"><button class="btn red" data-act="lockhunch" data-i="' + i + '"' + (cur ? "" : " disabled") + ">Lock my hunch</button></div>";
+    }
+    if (s.type === "report") {
+      return '<div class="report">' + s.parts.map(function (q, k) {
+        var locked = p.locked.indexOf(k) >= 0, sel = p.picks["q" + k];
+        return '<div class="rq' + (locked ? " locked" : "") + '"><b>' + esc(q.q) + '</b><div class="chips">' + q.options.map(function (o, j) { return '<button class="chip" data-act="rq" data-i="' + i + '" data-q="' + k + '" data-j="' + j + '" aria-pressed="' + (sel === j) + '"' + (locked ? " disabled" : "") + ">" + (locked && sel === j ? icon("check") : "") + esc(o) + "</button>"; }).join("") + "</div></div>";
+      }).join("") + '</div><div class="btn-row"><button class="btn red" data-act="submit" data-i="' + i + '">File the report</button></div><p class="status" id="st' + i + '" aria-live="polite">Answers are checked three at a time. Guessing costs you a stamp.</p>';
+    }
+    return "";
+  }
+
+  function interviewBody(n, s, i) {
+    var p = C(n), have = evidenceFor(n);
+    var people = s.people.map(function (pe) {
+      var pp = ST.people[pe.who];
+      var caught = p.caughtWho === pe.who;
+      var lines = pe.lines.slice();
+      pe.asks.forEach(function (a) { if (p.asked.indexOf(pe.who + ":" + a.about) >= 0) lines.push(Object.assign({ fresh: p.lastAsk === pe.who + ":" + a.about }, a.line)); });
+      var asks = pe.asks.filter(function (a) { return have.indexOf(a.about) >= 0 && p.asked.indexOf(pe.who + ":" + a.about) < 0; });
+      return '<div class="person' + (caught ? " caught" : "") + '" id="p-' + pe.who + '"><div class="face"><img class="calm" src="' + img(pp.img, "sm") + '" alt=""><img class="caught" src="' + img(pp.caught, "sm") + '" alt=""></div>' +
+        '<div><div class="who"><b>' + esc(pp.name) + "</b><span>" + esc(pp.role) + '</span></div><div class="lines">' +
+        lines.map(function (l) { var cls = (p.sel === l.id ? " sel" : "") + (p.caughtWho && l.id === s.lie.line ? " lie" : "") + (p.tried.indexOf("line:" + l.id) >= 0 ? " tried" : "") + (l.fresh ? " new" : ""); return '<button class="line' + cls + '" data-act="line" data-i="' + i + '" data-line="' + l.id + '" data-who="' + pe.who + '">' + esc(l.text) + "</button>"; }).join("") +
+        "</div>" + (asks.length ? '<div class="asks"><span class="lbl">Ask about</span>' + asks.map(function (a) { return '<button class="chip ask" data-act="ask" data-i="' + i + '" data-who="' + pe.who + '" data-about="' + a.about + '">' + esc(ev(a.about).title) + "</button>"; }).join("") + "</div>" : "") + "</div></div>";
+    }).join("");
+    var bar = "";
+    if (p.caughtWho === s.lie.who) {
+      return '<div class="people">' + people + '</div><div class="confession"><span class="mono">' + esc(ST.people[s.lie.who].name) + '</span><q>' + esc(s.confession) + "</q><p>" + esc(s.why) + '</p><div class="btn-row"><button class="btn red" data-act="next" data-i="' + i + '">Continue <span class="arr">&rarr;</span></button></div></div>';
+    }
+    if (p.sel) { var txt = ""; s.people.forEach(function (pe) { pe.lines.concat(pe.asks.map(function (a) { return a.line; })).forEach(function (l) { if (l.id === p.sel) txt = l.text; }); }); bar = '<div class="present-bar"><q>' + esc(txt) + '</q><button class="btn red" data-act="drawer" data-present="' + i + '">Present evidence</button></div>'; }
+    return '<div class="people">' + people + "</div>" + bar + '<p class="status" id="st' + i + '" aria-live="polite">' + (s.lie.proof.length > 1 ? "This lie needs two pieces of evidence presented together." : "Tap a statement, then present the evidence that breaks it.") + "</p>";
+  }
+
+  function finalePanel(n) {
+    var s = chap(n).steps[0], m = ST.people[s.mastermind];
+    var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>" + esc(c.day) + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
+    return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img("crown") + '" alt="The Peacock Crown, recovered."><span class="big-stamp">CASE CLOSED</span>' +
+      '<div class="caption"><span class="tag">03:10 AM, Khalapur toll plaza</span>' + esc(s.epilogue) + "</div>" +
+      '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">He needed money. He copied a card, blinded a camera and gave his conservator a crate of lamps.</p></div></div>' +
+      (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
+      '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p></div></article>";
+  }
+
+  /* ---------- step actions ---------- */
+  function stepOf(n, i) { return chap(n).steps[+i]; }
+  function advance(n) {
+    var c = chap(n), p = C(n);
+    p.step++;
+    if (p.step >= c.steps.length) return finish(n);
+    save(); renderSteps(n, true);
+  }
+  function miss(n, i, msg) {
+    var p = C(n); p.misses++; save();
+    var st = $("#st" + i); if (st) { st.textContent = msg; st.className = "status bad"; }
+    shake($("#step" + i));
+    track("miss", { chapter: n, step: i });
+  }
+
+  function onSpot(n, i, k) {
+    var s = stepOf(n, i), p = C(n), x = s.spots[k];
+    p.seen = p.seen || []; if (p.seen.indexOf(i + ":" + k) < 0) p.seen.push(i + ":" + k);
+    var scene = $("#scene" + i), btn = scene.querySelectorAll(".spot")[k];
+    // magnifier lens over the spot
+    $$(".lens", scene).forEach(function (l) { l.remove(); });
+    var lens = document.createElement("span"); lens.className = "lens";
+    lens.style.left = x.x + "%"; lens.style.top = x.y + "%";
+    lens.style.backgroundImage = "url(" + img(s.img) + ")"; lens.style.backgroundSize = (scene.clientWidth * 2.4) + "px auto";
+    lens.style.backgroundPosition = (-(x.x / 100 * scene.clientWidth * 2.4) + 84) + "px " + (-(x.y / 100 * scene.clientHeight * 2.4) + 84) + "px";
+    scene.appendChild(lens); setTimeout(function () { lens.remove(); }, 2200);
+    var look = $("#look" + i);
+    var isNew = x.gives && p.found.indexOf(x.gives) < 0;
+    if (isNew) { p.found.push(x.gives); btn.className = "spot clue"; bumpDrawer(n); toast("Evidence added: " + ev(x.gives).title); }
+    else if (!x.gives) btn.className = "spot seen";
+    var need = s.spots.filter(function (z) { return z.gives; }).length, got = s.spots.filter(function (z) { return z.gives && p.found.indexOf(z.gives) >= 0; }).length;
+    look.innerHTML = '<span class="counter">' + got + " of " + need + " clues found</span><b>" + esc(x.label) + '</b><p class="status' + (x.gives ? " good" : "") + '">' + esc(x.text) + "</p>";
+    save();
+    if (got === need) { setTimeout(function () { advance(n); }, reduce ? 0 : 900); }
+  }
+
+  function onAsk(n, i, who, about) {
+    var p = C(n), key = who + ":" + about;
+    if (p.asked.indexOf(key) < 0) p.asked.push(key);
+    p.lastAsk = key; save(); renderSteps(n, false);
+    var el = $("#p-" + who); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+  }
+  function onLine(n, i, id) { var p = C(n); p.sel = p.sel === id ? null : id; p.lastAsk = null; save(); renderSteps(n, false); }
+
+  function present(n, i, ids) {
+    var s = stepOf(n, i), p = C(n);
+    var right = p.sel === s.lie.line && ids.length === s.lie.proof.length && s.lie.proof.every(function (x) { return ids.indexOf(x) >= 0; });
+    closeDrawer();
+    if (!right) {
+      var msg;
+      if (p.sel !== s.lie.line) { if (p.tried.indexOf("line:" + p.sel) < 0) p.tried.push("line:" + p.sel); msg = "That statement holds up. Look again at who could be lying."; }
+      else msg = s.lie.proof.length > 1 && ids.length < 2 ? "Right line. This lie needs two pieces of evidence together." : "Right line, wrong proof. That evidence doesn't break it.";
+      p.sel = null; save(); renderSteps(n, false); miss(n, i, msg);
+      return;
+    }
+    p.caughtWho = s.lie.who; p.sel = null; save();
+    objection(function () { renderSteps(n, false); var el = $("#p-" + s.lie.who); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); });
+    track("lie_caught", { chapter: n });
+  }
+  function objection(after) {
+    if (reduce) { after(); return; }
+    var o = document.createElement("div"); o.className = "objection"; o.setAttribute("aria-hidden", "true"); o.innerHTML = '<span class="burst"></span><b>Objection!</b>';
+    document.body.appendChild(o);
+    setTimeout(after, 420);
+    setTimeout(function () { o.remove(); }, 950);
+  }
+
+  function onRow(n, i, k) {
+    var s = stepOf(n, i), p = C(n), row = $$(".ledger-row:not(.head)", $("#step" + i))[k];
+    if (+k === s.answer) { row.classList.add("hit"); if (p.found.indexOf(s.gives) < 0) p.found.push(s.gives); bumpDrawer(n); toast("Evidence added: " + ev(s.gives).title); var st = $("#st" + i); st.textContent = s.why; st.className = "status good"; save(); setTimeout(function () { advance(n); }, reduce ? 0 : 1100); }
+    else { if (p.tried.indexOf("row" + k) < 0) p.tried.push("row" + k); row.classList.add("miss"); row.disabled = true; miss(n, i, "Not that line. Look for a copy of Elena's number."); }
+  }
+  function onTl(n, i, id) {
+    var s = stepOf(n, i), p = C(n), nextId = s.order[p.tl.length];
+    if (id === nextId) { p.tl.push(id); save(); if (p.tl.length === s.order.length) { renderSteps(n, false); setTimeout(function () { advance(n); }, reduce ? 0 : 700); } else renderSteps(n, false); }
+    else miss(n, i, "Not yet. Something else happened before that. Check the times in your evidence.");
+  }
+  function onBlank(n, i, b) { var p = C(n); p.focus = +b; save(); renderSteps(n, false); }
+  function onOpt(n, i, k) {
+    var s = stepOf(n, i), p = C(n), f = p.focus == null ? 0 : p.focus;
+    p.blanks[f] = +k;
+    var nb = null; s.blanks.forEach(function (b, j) { if (nb == null && p.blanks[j] == null) nb = j; });
+    if (nb != null) p.focus = nb;
+    save(); renderSteps(n, false);
+  }
+  function onCheck(n, i) {
+    var s = stepOf(n, i), p = C(n);
+    if (s.blanks.some(function (b, j) { return p.blanks[j] == null; })) { var st = $("#st" + i); st.textContent = "Fill every blank first."; st.className = "status bad"; return; }
+    if (s.blanks.every(function (b, j) { return p.blanks[j] === b.answer; })) { toast("Finding added to your notebook"); track("deduce_ok", { chapter: n }); advance(n); }
+    else miss(n, i, "Not quite. At least one blank is wrong.");
+  }
+  function onHunch(n, i, who) { var p = C(n); p.picks.hunch = who; save(); renderSteps(n, false); }
+  function onLockHunch(n, i) { var p = C(n); if (!p.picks.hunch) return; S.hunches[n] = p.picks.hunch; save(); track("hunch", { chapter: n, who: p.picks.hunch }); advance(n); }
+  function onRq(n, i, q, j) { var p = C(n); p.picks["q" + q] = +j; save(); renderSteps(n, false); }
+  function onSubmit(n, i) {
+    var s = stepOf(n, i), p = C(n), st = $("#st" + i);
+    var open = s.parts.map(function (q, k) { return k; }).filter(function (k) { return p.locked.indexOf(k) < 0; });
+    if (open.some(function (k) { return p.picks["q" + k] == null; })) { st.textContent = "Answer every question first."; st.className = "status bad"; return; }
+    var right = open.filter(function (k) { return p.picks["q" + k] === s.parts[k].answer; });
+    var needNow = Math.min(3, open.length);
+    if (right.length === open.length) { p.locked = s.parts.map(function (q, k) { return k; }); save(); track("case_closed", { story: ST.id }); advance(n); return; }
+    if (right.length >= needNow) { right.forEach(function (k) { if (p.locked.indexOf(k) < 0) p.locked.push(k); }); p.misses++; save(); renderSteps(n, false); st = $("#st" + i); st.textContent = right.length + " confirmed. The rest are still wrong."; st.className = "status good"; return; }
+    miss(n, i, "Fewer than " + needNow + " answers are right, so nothing is confirmed.");
+  }
+
+  function hint(n) {
+    var c = chap(n), p = C(n); if (p.done) return;
+    var s = c.steps[p.step], i = p.step;
+    p.hints++; save(); track("hint", { chapter: n, step: i });
+    if (s.type === "search") { var k = -1; s.spots.forEach(function (x, j) { if (k < 0 && x.gives && p.found.indexOf(x.gives) < 0) k = j; }); var b = $$("#scene" + i + " .spot")[k]; if (b) { b.classList.add("hinted"); b.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center", inline: "center" }); } return toast("The magnifier circles a clue."); }
+    if (s.type === "interview") {
+      var lie = s.lie, pe = s.people.filter(function (x) { return x.who === lie.who; })[0];
+      var hidden = pe.lines.every(function (l) { return l.id !== lie.line; }) && p.asked.indexOf(lie.who + ":" + pe.asks.filter(function (a) { return a.line.id === lie.line; })[0].about) < 0;
+      if (hidden) { var a = pe.asks.filter(function (x) { return x.line.id === lie.line; })[0]; return toast("Ask " + ST.people[lie.who].name.split(" ")[0] + " about: " + ev(a.about).title); }
+      var el = $("#p-" + lie.who); if (el) { shake(el); el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }
+      return toast("Listen closely to " + ST.people[lie.who].name.split(" ")[0] + ".");
+    }
+    if (s.type === "records") { var r = $$(".ledger-row:not(.head)", $("#step" + i))[s.answer]; if (r) shake(r); return toast("Look for a card number with a letter after it."); }
+    if (s.type === "timeline") { onTl(n, i, s.order[p.tl.length]); return; }
+    if (s.type === "deduce") { var j = -1; s.blanks.forEach(function (b, x) { if (j < 0 && p.blanks[x] !== b.answer) j = x; }); if (j >= 0) { p.blanks[j] = s.blanks[j].answer; p.focus = j; save(); renderSteps(n, false); } return toast("The magnifier filled one blank."); }
+    toast("No hint for this step.");
+  }
+
+  function finish(n) {
+    var c = chap(n), p = C(n);
+    p.done = true; p.step = c.steps.length; p.t = Math.round((Date.now() - p.started) / 1000); p.solvedOn = today();
+    p.stamps = [p.misses === 0, p.t <= (ST.par || 360), p.hints === 0];
+    save(); track("chapter_solved", { chapter: n, time: p.t, misses: p.misses, hints: p.hints });
+    renderSteps(n, false);
+    setTimeout(function () { debrief(n); }, reduce ? 0 : 500);
+  }
+
+  /* ---------- evidence drawer ---------- */
+  var drawerState = { n: 0, present: null, pick: [] };
+  function bumpDrawer(n) { var b = $("#drawerBtn"); if (!b) return; b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); var c = $("#evCount"); if (c) c.textContent = evidenceFor(n).length; }
+  function openDrawer(n, presentStep) {
+    drawerState = { n: n, present: presentStep, pick: [] };
+    var d = $("#drawer");
+    var items = evidenceFor(n).map(function (id) {
+      var e = ev(id), th = e.img ? '<img class="thumb" src="' + img(e.img, "sm") + '" alt="">' : '<span class="thumb ph">' + esc((e.kind || "?").charAt(0)) + "</span>";
+      var tag = presentStep != null ? "button" : "div";
+      return "<" + tag + ' class="ev' + (e.finding ? " find" : "") + '"' + (presentStep != null ? ' data-act="pick" data-id="' + id + '" aria-pressed="false"' : "") + ">" + th + "<b>" + esc(e.title) + '</b><span class="src">' + esc(e.source) + (e.time ? " &middot; " + esc(e.time) : "") + "</span><p>" + esc(e.text) + "</p></" + tag + ">";
+    }).join("");
+    var need = presentStep != null ? stepOf(n, presentStep).lie.proof.length : 0;
+    d.innerHTML = '<div class="sheet" role="document"><div class="sheet-h"><h2>' + (presentStep != null ? "Present" : "Evidence") + '</h2><button class="close" data-act="closedrawer" aria-label="Close">' + icon("x") + "</button></div>" +
+      (presentStep != null ? '<p style="margin-bottom:12px">Pick ' + (need > 1 ? need + " pieces of evidence" : "the evidence") + ' that break the statement.</p>' : "") +
+      '<div class="ev-list">' + items + "</div>" + (presentStep != null ? '<div class="btn-row" style="margin-top:14px"><button class="btn red" data-act="dopresent" disabled>Present</button></div>' : "") + "</div>";
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+  function closeDrawer() { var d = $("#drawer"); if (d && d.open) { if (d.close) d.close(); else d.removeAttribute("open"); } }
+
+  /* ---------- debrief, share, reminders ---------- */
+  function debrief(n) {
+    var c = chap(n), p = C(n), lie = lieOf(c), nxt = CH[n] || null;
+    var name = lie ? ST.people[lie.who].name : c.steps[0].mastermind ? ST.people[c.steps[0].mastermind].name : "";
+    var b = [["Clean", "No wrong guesses"], ["Sharp", "Under " + fmt(ST.par || 360)], ["Unaided", "No magnifier"]].map(function (x, k) { return '<div class="badge' + (p.stamps[k] ? " on" : "") + '"><span class="seal">' + (p.stamps[k] ? "&#10003;" : "&ndash;") + "</span><b>" + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("");
+    var d = $("#debrief");
+    var face = lie ? ST.people[lie.who] : c.steps[0].mastermind ? ST.people[c.steps[0].mastermind] : null;
+    d.innerHTML = '<div class="debrief" role="document">' + (face ? '<img class="caught-face" src="' + img(face.caught, "sm") + '" alt="">' : "") + '<span class="solved">' + (c.steps[0].type === "report" ? "CASE CLOSED" : "CHAPTER SOLVED") + "</span><h2>" + (lie ? "You caught " + esc(name.split(" ")[0]) : "Case closed") + "</h2>" +
+      '<p class="mono">' + esc(c.title) + " &middot; " + fmt(p.t) + " &middot; " + p.misses + (p.misses === 1 ? " miss" : " misses") + '</p><div class="badges">' + b + "</div>" +
+      (nxt ? '<div class="next-up"><span class="mono">' + esc(nxt.day) + ", chapter " + nxt.n + '</span><span class="t">' + esc(nxt.teaser) + "</span>" + (released(nxt) ? '<a class="btn red" href="#/ch/' + nxt.n + '" data-act="closedebrief">Play chapter ' + nxt.n + "</a>" : '<span>Unseals in <span class="countdown" data-cd="' + nxt.date + '" style="font-size:1.5rem">' + untilDate(nxt.date) + "</span></span>") + "</div>"
+        : '<div class="next-up"><span class="t">' + esc(ST.next.text) + "</span></div>") +
+      '<div class="btn-row"><button class="btn red" data-act="share" data-n="' + n + '">' + icon("share") + 'Share</button><button class="btn" data-act="remind">' + icon("bell") + 'Remind me</button></div><div class="btn-row"><a class="link" href="#/" data-act="closedebrief">Back to the case</a></div></div>';
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+  function shareText(n) {
+    var c = chap(n), p = C(n), lie = lieOf(c);
+    var marks = CH.map(function (x) { var q = S.ch[x.n]; return q && q.done ? (q.stamps.filter(Boolean).length === 3 ? "■" : "▣") : released(x) ? "□" : "·"; }).join(" ");
+    var stampTxt = p.stamps.map(function (on) { return on ? "★" : "☆"; }).join("");
+    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + "\n" + marks + "\nhttps://liarhunt.com/";
+  }
+  function share(n) {
+    var t = shareText(n); track("share", { chapter: n });
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { navigator.share({ text: t }).catch(function () { }); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Copied. Paste it anywhere."); }, function () { toast(t); });
+    else toast(t);
+  }
+  function remind() {
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LiarHunt//Case Week//EN", "CALSCALE:GREGORIAN"];
+    var list = CH.filter(function (c) { return !released(c); });
+    if (!list.length) list = [{ n: 0, date: ST.next.date, title: "A new case" }];
+    list.forEach(function (c) {
+      var d = c.date.replace(/-/g, "");
+      lines.push("BEGIN:VEVENT", "UID:" + ST.id + "-" + c.n + "@liarhunt.com", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+        "DTSTART:" + d + "T200000", "DTEND:" + d + "T201000", "SUMMARY:LiarHunt" + (c.n ? ": chapter " + c.n + " unseals" : ": a new case opens"), "DESCRIPTION:" + (c.title || "") + " https://liarhunt.com/", "URL:https://liarhunt.com/",
+        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:A new LiarHunt chapter is open", "END:VALARM", "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" })); a.download = "liarhunt-chapters.ics";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast("Added to your calendar file. Open it to save the reminders."); track("remind");
+  }
+
+  function personCard(who) {
+    var pp = ST.people[who], lied = liedSet()[who];
+    var notes = []; CH.forEach(function (c) { var p = S.ch[c.n], l = lieOf(c); if (p && p.done && l && l.who === who) notes.push("<li>" + esc(c.day) + ": caught lying. &ldquo;" + esc(c.steps.filter(function (s) { return s.lie; })[0].confession) + "&rdquo;</li>"); });
+    var d = $("#drawer");
+    d.innerHTML = '<div class="sheet" role="document"><div class="sheet-h"><h2>' + esc(pp.name) + '</h2><button class="close" data-act="closedrawer" aria-label="Close">' + icon("x") + '</button></div><div class="person' + (lied ? " caught" : "") + '"><div class="face"><img class="calm" src="' + img(pp.img, "sm") + '" alt=""><img class="caught" src="' + img(pp.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(pp.role) + "</b></div><p style=\"margin-top:6px\">" + esc(pp.note) + "</p>" + (notes.length ? '<ul style="margin:10px 0 0;padding-left:1.1rem">' + notes.join("") + "</ul>" : "") + "</div></div></div>";
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]"); if (!t) return;
+    var act = t.getAttribute("data-act"), n = routeN(), i = t.getAttribute("data-i");
+    switch (act) {
+      case "spot": onSpot(n, +i, +t.getAttribute("data-k")); break;
+      case "ask": onAsk(n, +i, t.getAttribute("data-who"), t.getAttribute("data-about")); break;
+      case "line": onLine(n, +i, t.getAttribute("data-line")); break;
+      case "drawer": openDrawer(n || (current() || CH[0]).n, t.hasAttribute("data-present") ? +t.getAttribute("data-present") : null); break;
+      case "closedrawer": closeDrawer(); break;
+      case "pick": {
+        var need = stepOf(drawerState.n, drawerState.present).lie.proof.length, id = t.getAttribute("data-id"), at = drawerState.pick.indexOf(id);
+        if (at >= 0) drawerState.pick.splice(at, 1); else { drawerState.pick.push(id); if (drawerState.pick.length > need) drawerState.pick.shift(); }
+        $$(".ev[data-id]").forEach(function (b) { b.setAttribute("aria-pressed", String(drawerState.pick.indexOf(b.getAttribute("data-id")) >= 0)); });
+        var go = $("[data-act=dopresent]"); if (go) go.disabled = drawerState.pick.length !== need;
+        break;
+      }
+      case "dopresent": present(drawerState.n, drawerState.present, drawerState.pick.slice()); break;
+      case "next": advance(n); break;
+      case "row": onRow(n, +i, +t.getAttribute("data-k")); break;
+      case "tl": onTl(n, +i, t.getAttribute("data-id")); break;
+      case "blank": onBlank(n, +i, t.getAttribute("data-b")); break;
+      case "opt": onOpt(n, +i, t.getAttribute("data-k")); break;
+      case "check": onCheck(n, +i); break;
+      case "hunch": onHunch(n, +i, t.getAttribute("data-who")); break;
+      case "lockhunch": onLockHunch(n, +i); break;
+      case "rq": onRq(n, +i, +t.getAttribute("data-q"), +t.getAttribute("data-j")); break;
+      case "submit": onSubmit(n, +i); break;
+      case "hint": hint(n); break;
+      case "share": share(+t.getAttribute("data-n")); break;
+      case "remind": remind(); break;
+      case "person": personCard(t.getAttribute("data-who")); break;
+      case "closedebrief": var dd = $("#debrief"); if (dd && dd.open) dd.close(); break;
+    }
+  });
+  ["drawer", "debrief"].forEach(function (id) { var d = document.getElementById(id); if (d) d.addEventListener("click", function (e) { if (e.target === d) d.close(); }); });
+
+  /* ---------- router ---------- */
+  function routeN() { var m = location.hash.match(/^#\/ch\/(\d+)/); return m ? +m[1] : 0; }
+  function route() {
+    closeDrawer(); var dd = $("#debrief"); if (dd && dd.open) dd.close();
+    var n = routeN();
+    if (n) renderChapter(n); else renderToday();
+    window.scrollTo(0, 0);
+  }
+  addEventListener("hashchange", route);
+  setInterval(function () {
+    $$("[data-cd]").forEach(function (el) {
+      var d = el.getAttribute("data-cd"); el.textContent = untilDate(d);
+      if (d <= today() && !el.dataset.fired && !routeN()) { el.dataset.fired = "1"; renderToday(); }
+    });
+  }, 1000);
+  route();
+  track("case_week_open", { story: ST.id, day: today() });
+})();

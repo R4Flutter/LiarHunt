@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en" class="game" data-skin="precinct">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free Online Detective Game: Investigate Cases &amp; Catch the Liar | LiarHunt</title>
+<meta name="description" content="Investigate 5 new cases every day: read the case file, check three suspects' alibis and catch the liar. Free online detective mystery game, no download.">
+<meta name="robots" content="noindex, max-image-preview:large">
+<meta name="theme-color" content="#e7eee5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1612" media="(prefers-color-scheme: dark)">
+<!-- WEB-ONLY:START -->
+<!-- If you move to your own domain, change the address in the 4 lines below -->
+<link rel="canonical" href="https://liarhunt.com/">
+<meta property="og:url" content="https://liarhunt.com/">
+<meta property="og:image" content="https://liarhunt.com/assets/og-image.jpg">
+<meta name="twitter:image" content="https://liarhunt.com/assets/og-image.jpg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LiarHunt">
+<meta property="og:title" content="LiarHunt: every lie leaves a trace">
+<meta property="og:description" content="A free detective investigation game. 5 new cases every day: check the alibis, catch the liar, beat your friends.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<!-- GOOGLE ADSENSE: proves to AdSense that this site is yours, and loads the AdSense code on every visit so Google
+     checks the site (and ads.txt) regularly. The game itself shows no ads while ads.provider is "none" in js/config.js;
+     js/ads.js reuses this tag once ads are switched on. In AdSense, turn Auto ads off for liarhunt.com unless you want
+     Google to place extra ads in the game by itself. -->
+<meta name="google-adsense-account" content="ca-pub-5463912491137261">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5463912491137261" data-ad-frequency-hint="45s" crossorigin="anonymous"></script>
+<meta name="msvalidate.01" content="3F257D5771038F5E3291F29C6F86359F">
+<meta name="p:domain_verify" content="e388fe0635394a89255d85c85e92ed23">
+<script type="application/ld+json">
+[{"@context":"https://schema.org","@type":"WebSite","name":"LiarHunt","alternateName":"Liar Hunt","url":"https://liarhunt.com/","sameAs":["https://www.instagram.com/liarhuntgame/"]},
+{"@context":"https://schema.org","@type":"VideoGame","name":"LiarHunt","url":"https://liarhunt.com/","image":"https://liarhunt.com/assets/og-image.jpg","description":"A free online detective investigation game. Every day brings 5 new cases: read the case file, check three suspects' alibis and catch the liar.","genre":["Detective","Mystery","Investigation"],"inLanguage":"en","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]
+</script>
+<!-- WEB-ONLY:END -->
+<!-- PLATFORM-HEAD -->
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="booting">
+<div class="app" id="app">
+
+  <header class="hud" id="hud">
+    <div class="hud-in">
+      <button class="icon-btn hud-back" id="btn-home" type="button" aria-label="Back to headquarters" hidden>
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button class="brand" id="brand" type="button"><img class="brand-ico" src="assets/icon-192.png" alt="" width="192" height="192">Liar<span class="q">Hunt</span></button>
+      <div class="hud-title" id="hud-title" hidden>
+        <span class="hud-ico" id="hud-ico" aria-hidden="true"></span>
+        <span class="hud-text"><span class="hud-main" id="hud-main"></span><span class="hud-sub" id="hud-sub"></span></span>
+      </div>
+      <div class="hud-right">
+        <button class="coins" id="coins" type="button" aria-label="Coins. Open the shop">
+          <svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 1.8c0 2.4-5 1.6-5 4.2 0 1.1 1.1 2 2.5 2s2.5-.8 2.5-2"/></svg>
+          <b id="coin-n">0</b>
+        </button>
+        <button class="icon-btn" id="btn-settings" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage" id="main">
+
+    <!-- HEADQUARTERS -->
+    <section class="scr hq" id="scr-hq" aria-label="Headquarters" hidden>
+      <div class="hq-grid">
+        <div class="hq-col">
+          <div class="player" id="player">
+            <button class="player-open" id="btn-profile" type="button" aria-label="Open your profile">
+              <span class="player-badge" id="player-badge"></span>
+              <span class="player-info">
+                <span class="player-name"><img class="player-avatar" id="player-avatar" alt="" hidden><span id="player-name">Detective</span></span>
+                <span class="player-title" id="player-title">Rookie</span>
+                <span class="xpbar" role="progressbar" id="xpbar" aria-valuemin="0"><span id="xpfill"></span></span>
+                <span class="xp-text" id="xp-text"></span>
+              </span>
+            </button>
+            <button class="streak-chip" id="streak-chip" type="button">
+              <svg class="flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4-3 5.5-3 9.5A3 3 0 0 0 12 15a3 3 0 0 0 3-3.2c0-1.6-1-2.6-1-4.3 2.7 1.4 5 4.6 5 8A7 7 0 0 1 5 15.5C5 9.6 10.5 7.4 12 2z"/></svg>
+              <b id="streak-n">0</b><span class="shield-pips" id="streak-shields"></span>
+            </button>
+          </div>
+          <div class="hq-banner" id="hq-banner" hidden></div>
+          <article class="today-card" id="today-card" aria-labelledby="today-title">
+            <span class="folder-tab" id="today-tab">Daily</span>
+            <canvas class="trace card-trace" id="hq-trace" aria-hidden="true"></canvas>
+            <div class="today-in">
+              <p class="eyebrow" id="today-eyebrow">Daily Case</p>
+              <h1 class="today-title" id="today-title">5 new cases</h1>
+              <div class="d5-folder" id="today-d5" hidden></div>
+              <div class="res-grid small" id="today-cells" hidden></div>
+              <p class="today-sub" id="today-sub"></p>
+              <p class="today-meta" id="today-meta" hidden></p>
+              <button class="btn danger big wide" id="btn-daily" type="button">Play today's cases</button>
+            </div>
+          </article>
+          <!-- Daily 5 chapters missed on their weekday, to play later for half XP -->
+          <section class="past-d5" id="past-d5" hidden></section>
+          <!-- the two things to do: today's Daily, then Career (Book 1: one 30-mission story) -->
+          <div class="career-card" id="career-card">
+            <div class="career-in">
+              <p class="eyebrow" id="career-chapter">Career · Book 1</p>
+              <h2 class="career-name" id="career-name">The Black Ledger</h2>
+              <p class="career-story" id="career-story"></p>
+              <div class="nodes six" id="career-nodes"></div>
+              <div class="book-bar" id="career-bar" role="img"></div>
+              <button class="btn primary big wide" id="btn-play" type="button">Start Book 1</button>
+              <div class="career-links"><button class="link-btn" id="btn-map" type="button">Book map</button><button class="link-btn" id="btn-dossier" type="button">Dossier</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="hq-col">
+          <article class="season-card" id="season-card" aria-labelledby="season-title" hidden>
+            <div class="week-head"><p class="eyebrow" id="season-eyebrow">Season 1</p><strong class="season-clock" id="season-clock" data-season-clock="1"></strong></div>
+            <h2 class="season-title" id="season-title"></h2>
+            <p class="season-sub" id="season-sub"></p>
+            <p class="muted small" id="season-next"></p>
+            <div class="season-league" id="season-league" hidden><span class="league-emblem" id="season-emblem" aria-hidden="true"></span><span class="league-txt"><b id="season-lname"></b><span class="muted small" id="season-lp"></span></span><span class="m-bar" id="season-bar"><span></span></span></div>
+          </article>
+          <div class="modes" id="hq-modes">
+            <button class="mode-tile rush" id="tile-rush" type="button">
+              <span class="mode-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg></span>
+              <span class="mode-txt"><b>Rush</b><span id="rush-sub">Catch liars against the clock</span></span>
+            </button>
+            <button class="mode-tile room web-only" id="tile-room" type="button" hidden>
+              <span class="mode-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M15 14.2c2.9 0 5.2 1.9 5.2 4.8"/></svg></span>
+              <span class="mode-txt"><b>Play with friends</b><span>Race, team up as Partners, or play a Story Night</span></span>
+            </button>
+            <button class="mode-tile write web-only" id="tile-write" type="button">
+              <span class="mode-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span>
+              <span class="mode-txt"><b>Write a case</b><span>Hide one lie and send it to your friends</span></span>
+            </button>
+          </div>
+          <div class="missions" id="missions">
+            <div class="missions-head"><h2>Today's missions</h2><span class="muted" id="missions-reset"></span></div>
+            <ol class="mission-list" id="mission-list"></ol>
+            <div class="chest" id="chest"></div>
+          </div>
+          <nav class="hq-links" id="hq-links" aria-label="More">
+            <button class="hq-link" id="btn-stats" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Profile</span></button>
+            <button class="hq-link" id="btn-board" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>Leaderboard</span></button>
+            <button class="hq-link" id="btn-friends" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M15 14.2c2.9 0 5.2 1.9 5.2 4.8"/></svg><span>Friends</span></button>
+            <button class="hq-link" id="btn-shop" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span>Shop</span></button>
+            <button class="hq-link" id="btn-ach" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="5"/><path d="M8.6 10.7L6 3h4l2 4 2-4h4l-2.6 7.7"/></svg><span>Achievements</span></button>
+            <button class="hq-link" id="btn-past" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 11v3l2 1.5"/></svg><span>Past cases</span></button>
+          </nav>
+          <!-- WEB-ONLY:START -->
+          <nav class="modes socials" id="hq-socials" aria-label="Community">
+            <a class="mode-tile discord" href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">
+              <span class="mode-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.88-1.3 1.23-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.12l.37-.3a.07.07 0 0 1 .08-.01c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08.01l.37.3a.08.08 0 0 1 0 .12c-.6.35-1.22.65-1.88.9a.08.08 0 0 0-.04.1c.36.7.78 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></svg></span>
+              <span class="mode-txt"><b>Discord</b><span>Talk cases with other detectives</span></span>
+            </a>
+            <a class="mode-tile insta" href="https://www.instagram.com/liarhuntgame/" target="_blank" rel="noopener">
+              <span class="mode-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg></span>
+              <span class="mode-txt"><b>Instagram</b><span>@liarhuntgame</span></span>
+            </a>
+          </nav>
+          <!-- what Google reads about the game: keep it short, true and in the game's voice -->
+          <section class="hq-about" id="hq-about" aria-labelledby="about-h">
+            <h2 id="about-h">A free online detective game</h2>
+            <p>LiarHunt is a detective investigation game you play in your browser. Every day brings 5 new crime cases, the same for every player. The police checked the facts, three suspects give their alibis, and one of them is lying. Read the case file, find the story that breaks a fact and prove it.</p>
+            <p>Solve a 30-mission mystery in Career, race the clock in Rush, or play live with friends. Free on phone, tablet and computer, with nothing to download.</p>
+            <p><a href="how-to-play.html">How to play</a> · <a href="archive.html">Past cases and answers</a> · <a href="privacy.html">Privacy</a></p>
+          </section>
+          <!-- WEB-ONLY:END -->
+        </div>
+      </div>
+    </section>
+
+    <!-- CASE -->
+    <section class="scr case-scr" id="scr-case" aria-label="Case" hidden>
+      <div class="case-top">
+        <div class="recorder">
+          <canvas class="trace" id="trace" aria-hidden="true"></canvas>
+          <div class="rec-labels"><span id="rec-left">Case 1</span><span class="rec-time" id="rec-time" role="timer" aria-live="off">0:00</span></div>
+        </div>
+        <div class="case-meta" id="case-meta">
+          <div class="pips" id="pips" role="img" hidden></div>
+          <button class="nb-btn" id="btn-notebook" type="button" hidden aria-label="Open the notebook">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17h-11z"/><path d="M6.5 3.5v17M9.5 8h5M9.5 11.5h5"/></svg>
+            <span>Notebook</span><b class="nb-new" id="nb-new" hidden>0</b>
+          </button>
+          <div class="stars-live" id="stars-live" role="img" hidden></div>
+          <div class="lives" id="lives" role="img" hidden></div>
+          <div class="combo" id="combo" hidden></div>
+          <span class="replay-tag" id="replay-tag" hidden>Replay</span>
+        </div>
+      </div>
+      <div class="case-grid" id="case-grid">
+        <svg class="strings" id="strings" aria-hidden="true"></svg>
+        <article class="pane pane-facts">
+          <div class="case-head">
+            <p class="case-kicker" id="case-kicker"></p>
+            <h2 class="case-title" id="case-title"></h2>
+            <p class="case-prev" id="case-prev" hidden></p>
+            <p class="case-setup" id="case-setup"></p>
+          </div>
+          <div class="twist" id="twist" hidden></div>
+          <h3 class="sec" id="facts-h">Facts the police checked</h3>
+          <p class="pt-note" id="pt-note" hidden></p>
+          <ul class="clues" id="clues" aria-labelledby="facts-h"></ul>
+        </article>
+        <section class="pane pane-suspects" aria-labelledby="task">
+          <p class="task" id="task"></p>
+          <div class="suspects" id="suspects"></div>
+        </section>
+        <section class="pane-chapter" id="chapter" aria-label="Chapter" hidden></section>
+        <div class="verdict" id="verdict" hidden aria-live="polite">
+          <div class="verdict-card">
+            <p class="verdict-head" id="verdict-head"></p>
+            <div class="verdict-stars" id="verdict-stars" hidden></div>
+            <p class="verdict-banner" id="verdict-banner" hidden></p>
+            <div class="rewards" id="verdict-rewards"></div>
+            <p class="why" id="why"></p>
+            <div class="proof-box" id="proof-box"></div>
+            <p class="twist-reveal" id="twist-reveal" hidden></p>
+            <p class="story-beat" id="story-beat" hidden></p>
+            <div class="verdict-actions">
+              <button class="btn primary wide" id="btn-next" type="button">Next case</button>
+              <button class="btn ghost" id="btn-verdict-hq" type="button">HQ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="stage-card" id="stage-card" role="status" hidden>
+        <div class="stage-in">
+          <p class="stage-n" id="stage-n"></p>
+          <p class="stage-name" id="stage-name"></p>
+          <div class="stage-art" id="stage-art" hidden></div>
+          <p class="stage-text" id="stage-text"></p>
+          <p class="stage-tap">Tap to start</p>
+        </div>
+      </div>
+      <div class="actionbar" id="actionbar">
+        <div class="tools" id="tools">
+          <button class="tool" id="btn-hint" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+            <span id="hint-label">Magnifier</span><b class="tool-n" id="hint-n">3</b>
+          </button>
+          <button class="tool" id="btn-freeze" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.2 6.5l15.6 9M4.2 15.5l15.6-9M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>
+            <span>+10s</span><b class="tool-n" id="freeze-n">1</b>
+          </button>
+          <p class="tool-note" id="tool-note"></p>
+        </div>
+        <div class="confirm" id="confirm" hidden>
+          <p class="confirm-q" id="accuse-q"></p>
+          <button class="btn ghost" id="btn-cancel" type="button">Cancel</button>
+          <button class="btn danger" id="btn-accuse" type="button">Accuse</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAREER MISSION (js/book.js) -->
+    <section class="scr book-scr" id="scr-book" aria-label="Career mission" hidden>
+      <div class="bk-top">
+        <div class="bk-steps" id="bk-steps" role="img"></div>
+        <span class="replay-tag" id="bk-replay" hidden>Replay</span>
+        <div class="stars-live" id="bk-stars" role="img"></div>
+        <button class="chip-btn" id="bk-dossier" type="button"><span aria-hidden="true">🗂️</span>Dossier <b id="bk-dossier-n">0</b></button>
+      </div>
+      <div class="bk-body" id="bk-body"></div>
+      <div class="actionbar" id="bk-bar">
+        <div class="tools">
+          <button class="tool" id="bk-hint" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+            <span>Magnifier</span><b class="tool-n" id="bk-hint-n">3</b>
+          </button>
+          <p class="tool-note" id="bk-note"></p>
+          <button class="btn primary" id="bk-go" type="button">Start the mission</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS (daily + rush) -->
+    <section class="scr results" id="scr-results" aria-labelledby="res-title" hidden>
+      <div class="results-in">
+        <div class="res-main">
+          <div class="res-card">
+            <p class="eyebrow" id="res-kicker"></p>
+            <h2 class="res-title" id="res-title" tabindex="-1"></h2>
+            <div id="res-body"></div>
+          </div>
+          <div class="rewards big" id="res-rewards"></div>
+          <div class="versus" id="res-versus" hidden></div>
+          <dl class="stat-row" id="res-stats"></dl>
+          <div class="res-progress" id="res-progress"></div>
+        </div>
+        <div class="res-side">
+          <div class="dlg-row" id="res-actions"></div>
+          <div class="share-box" id="share-box">
+            <button class="btn ghost wide" id="btn-share" type="button">Share your result</button>
+            <!-- WEB-ONLY:START -->
+            <div class="share-alt web-only">
+              <a id="share-wa" class="sa-wa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2A9.8 9.8 0 0 0 3.6 17l-1.4 4.8 5-1.3A9.8 9.8 0 1 0 12 2.2zm0 17.9a8.1 8.1 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.1 8.1 0 1 1 12 20.1zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.5 2.5 0 0 0 1.7-1.2 2 2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>WhatsApp</a>
+              <a id="share-x" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.9 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>Post on X</a>
+              <button id="btn-copy" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" class="sa-line"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>Copy text</button>
+              <button id="btn-card" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" class="sa-line"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Save image</button>
+            </div>
+            <!-- WEB-ONLY:END -->
+            <textarea class="share-text" id="share-text" readonly hidden aria-label="Your result text"></textarea>
+          </div>
+          <div class="rank-card" id="res-rank" hidden></div>
+          <div class="res-extra" id="res-extra"></div>
+          <p class="countdown-line" id="res-next"></p>
+          <details class="review" id="review">
+            <summary>Review the answers</summary>
+            <div id="review-list"></div>
+          </details>
+          <div class="ad-slot" id="ad-results" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER MAP -->
+    <section class="scr list-scr" id="scr-map" aria-labelledby="map-h" hidden>
+      <div class="list-in">
+        <h2 class="page-h" id="map-h">Book 1: The Black Ledger</h2>
+        <p class="muted" id="map-sub">30 missions, 5 chapters, one conspiracy. Replay any solved mission for the story: you keep your first-run stars.</p>
+        <div class="chapters" id="chapters"></div>
+      </div>
+    </section>
+
+    <!-- SHOP -->
+    <section class="scr list-scr" id="scr-shop" aria-labelledby="shop-h" hidden>
+      <div class="list-in">
+        <h2 class="page-h" id="shop-h">Shop</h2>
+        <div class="free-coins" id="free-coins" hidden></div>
+        <h3 class="sec">Desk themes</h3>
+        <div class="shop-grid" id="shop-themes"></div>
+        <h3 class="sec">Power-ups</h3>
+        <div class="shop-grid" id="shop-items"></div>
+      </div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section class="scr list-scr" id="scr-ach" aria-labelledby="ach-h" hidden>
+      <div class="list-in">
+        <h2 class="page-h" id="ach-h">Achievements</h2>
+        <p class="muted" id="ach-sum"></p>
+        <ul class="ach-list" id="ach-list"></ul>
+      </div>
+    </section>
+
+    <!-- CASE FILES: past Dailies -->
+    <section class="scr list-scr" id="scr-room" aria-labelledby="room-h" hidden>
+      <div class="list-in room">
+        <p class="eyebrow" id="room-eyebrow"></p>
+        <h2 class="page-h" id="room-h">Live room</h2>
+        <p class="muted" id="room-sub"></p>
+        <div class="room-extra" id="room-extra" aria-live="polite"></div>
+        <div class="room-code" id="room-code"></div>
+        <p class="room-vs" id="room-vs"></p>
+        <ol class="room-players" id="room-players" aria-live="polite"></ol>
+        <div class="dlg-row" id="room-acts"></div>
+      </div>
+    </section>
+
+    <!-- WRITE A CASE for friends: the case travels inside the link -->
+    <section class="scr list-scr" id="scr-write" aria-labelledby="write-h" hidden>
+      <div class="list-in write w-top">
+        <h2 class="page-h" id="write-h">Write a case</h2>
+        <div class="w-kinds" id="w-kinds" role="group" aria-label="What do you want to make?">
+          <button type="button" class="w-kind" data-wk="quick" aria-pressed="true"><b>Quick case</b><span>One case. You write it.</span></button>
+          <button type="button" class="w-kind" data-wk="d5" aria-pressed="false"><b>Daily 5 story</b><span>Five connected cases. An AI writes it.</span></button>
+          <button type="button" class="w-kind" data-wk="career" aria-pressed="false"><b>Career investigation</b><span>3 to 6 missions. An AI writes it.</span></button>
+        </div>
+      </div>
+      <!-- a story made with an AI chat: the player brings the idea, the AI writes the file, the game checks it -->
+      <div class="list-in write" id="w-ai" hidden>
+        <p class="muted" id="w-ai-intro"></p>
+        <ol class="w-steps">
+          <li><b>Copy the blueprint</b><span>The instructions for the AI, with the exact format it must use.</span>
+            <span class="w-acts"><button type="button" class="btn primary small" id="w-bp-copy">Copy the blueprint</button><a class="btn ghost small" id="w-bp-dl" href="#" download>Download (.txt)</a></span></li>
+          <li><b>Paste it into ChatGPT or any AI chat</b><span>Then add your idea: the place, the crime, the people.</span></li>
+          <li><b>Paste the AI's reply here</b><span>Or upload the file it gave you.</span>
+            <textarea class="field w-paste" id="w-paste" rows="5" spellcheck="false" placeholder="Paste the AI's whole reply here" aria-label="The AI's reply"></textarea>
+            <span class="w-acts"><label class="btn ghost small" for="w-file">Upload the file</label><input type="file" id="w-file" accept=".json,.txt,application/json,text/plain" hidden>
+              <button type="button" class="btn danger small" id="w-check">Check my story</button></span></li>
+        </ol>
+        <div class="w-result" id="w-result" aria-live="polite"></div>
+        <div class="w-recent" id="w-recent"></div>
+      </div>
+      <form class="list-in write" id="write-form" novalidate autocomplete="off">
+        <p class="muted">Make up a mystery, hide one lie in it and send it to your friends. The whole case lives in the link, so only the people you send it to can play it.</p>
+        <p><button type="button" class="link-btn" id="w-example">Fill in an example to see how it works</button></p>
+        <label class="field-label" for="w-t">Case title</label>
+        <input class="field" id="w-t" maxlength="40" placeholder="The Missing Birthday Cake">
+        <label class="field-label" for="w-s">What happened?</label>
+        <textarea class="field" id="w-s" maxlength="160" rows="2" placeholder="Someone ate half of Grandma's birthday cake before the party."></textarea>
+        <h3 class="sec">Facts the police checked <span class="muted small">3 to 5, all true</span></h3>
+        <ol class="w-list" id="w-facts"></ol>
+        <button type="button" class="btn small ghost" id="w-add">+ Add a fact</button>
+        <h3 class="sec">Suspects <span class="muted small">two tell the truth, one lies</span></h3>
+        <div class="w-sus" id="w-sus"></div>
+        <h3 class="sec">The proof <span class="muted small">the fact, or two facts, that the lie breaks</span></h3>
+        <div class="w-proof" id="w-proof"></div>
+        <label class="field-label" for="w-y">Explain it <span class="muted small">(they see this after they answer)</span></label>
+        <textarea class="field" id="w-y" maxlength="220" rows="2" placeholder="It rained all afternoon, so Sam couldn't have played under a cloudless sky."></textarea>
+        <label class="field-label" for="w-b">Sign it</label>
+        <input class="field" id="w-b" maxlength="16" placeholder="Your name">
+        <p class="field-error" id="w-error" role="alert" hidden></p>
+        <div class="row2"><button type="button" class="btn ghost" id="w-try">Try it</button><button type="submit" class="btn primary" id="w-send">Send to friends</button></div>
+        <p><button type="button" class="link-btn" id="w-clear">Start a new case</button></p>
+      </form>
+    </section>
+
+  </main>
+</div>
+
+<!-- Tutorial coach -->
+<div class="coach" id="coach" hidden>
+  <div class="coach-ring" id="coach-ring"></div>
+  <div class="coach-bubble" id="coach-bubble" role="dialog" aria-live="polite">
+    <p id="coach-text"></p>
+    <div class="coach-row">
+      <button class="btn primary small" id="coach-next" type="button">Got it</button>
+      <button class="link-btn" id="coach-skip" type="button">Skip tutorial</button>
+    </div>
+  </div>
+</div>
+
+<!-- data-nosnippet: keeps Google from quoting popup text ("You can delete it any time. OK.") in search results -->
+<div data-nosnippet>
+<dialog id="dlg-settings" aria-labelledby="set-h">
+  <div class="dlg">
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="set-h">Settings</h2>
+    <p class="muted" id="mute-note" hidden>Sound is muted by the site's settings.</p>
+    <label class="switch"><input type="checkbox" id="set-music"><span>Music</span></label>
+    <label class="switch"><input type="checkbox" id="set-sound"><span>Sound effects</span></label>
+    <button class="btn ghost wide" type="button" id="btn-themes">Desk themes</button>
+    <button class="btn ghost wide" type="button" id="btn-help">How to play</button>
+    <!-- WEB-ONLY:START -->
+    <button class="btn ghost wide web-only" type="button" id="btn-reminder">Daily reminder</button>
+    <div class="cloud-box web-only" id="cloud-box" hidden>
+      <p class="cloud-h">☁️ Your progress</p>
+      <p class="small" id="cloud-text"></p>
+      <button class="btn small ghost" type="button" id="btn-account">Account and sign-in</button>
+    </div>
+    <!-- WEB-ONLY:END -->
+    <div class="danger-zone">
+      <button class="link-btn" type="button" id="btn-reset">Reset all progress</button>
+      <div class="reset-confirm" id="reset-confirm" hidden>
+        <p>This deletes your level, coins, stars and streaks. It can't be undone.</p>
+        <div class="row2">
+          <button class="btn ghost" type="button" id="btn-reset-no">Keep my progress</button>
+          <button class="btn danger" type="button" id="btn-reset-yes">Delete everything</button>
+        </div>
+      </div>
+    </div>
+    <p class="muted small web-only"><a href="how-to-play.html">How to play</a> · <a href="archive.html">Past cases</a> · <a href="privacy.html">Privacy</a></p>
+  </div>
+</dialog>
+
+<dialog id="dlg-notebook" class="nb-dlg" aria-labelledby="nb-h">
+  <div class="dlg nb">
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close the notebook"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="nb-top"><p class="eyebrow" id="nb-eyebrow">Daily 5</p><h2 id="nb-h">Notebook</h2></div>
+    <div class="nb-tabs" role="tablist" aria-label="Notebook sections">
+      <button type="button" role="tab" data-tab="evidence" aria-controls="nb-body">Evidence <b>0</b></button>
+      <button type="button" role="tab" data-tab="findings" aria-controls="nb-body">Findings <b>0</b></button>
+      <button type="button" role="tab" data-tab="suspects" aria-controls="nb-body">Suspects <b>0</b></button>
+      <button type="button" role="tab" data-tab="timeline" aria-controls="nb-body">Timeline <b>0</b></button>
+    </div>
+    <div class="nb-body" id="nb-body" role="tabpanel" tabindex="0"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-dossier" class="dossier-dlg" aria-labelledby="dos-h">
+  <div class="dlg">
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="dos-h">Dossier</h2>
+    <p class="muted small" id="dos-sub"></p>
+    <div class="seg" id="dos-tabs"></div>
+    <div class="dos-body" id="dos-body"></div>
+    <button class="btn primary wide" type="button" data-close>Back to the case</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-help" aria-labelledby="help-h">
+  <div class="dlg">
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="help-h">How to play</h2>
+    <p>The police checked some <strong>facts</strong>. They're true. Then three suspects tell you their story.</p>
+    <p><strong>One story can't be true.</strong> Compare each one with the facts and accuse the liar.</p>
+    <p><strong>Then prove it.</strong> Tap the fact the story breaks. Some lies only break when you put two facts together.</p>
+    <h3>Twist cases</h3>
+    <p>Every 5th case changes the rules. Sometimes two people are lying and you must find the honest one. Sometimes everyone is honest and one fact is fake: then the proof is the story that shows it.</p>
+    <h3>Stars</h3>
+    <ul class="legend">
+      <li><span class="star-ico on"></span><span class="star-ico on"></span><span class="star-ico on"></span> No mistakes, no Magnifier</li>
+      <li><span class="star-ico on"></span><span class="star-ico on"></span><span class="star-ico"></span> One mistake, or a Magnifier</li>
+      <li><span class="star-ico on"></span><span class="star-ico"></span><span class="star-ico"></span> Two mistakes</li>
+    </ul>
+    <p>A third mistake makes the case fall apart: you retry that step, and the mission can earn 1 star.</p>
+    <h3>Modes</h3>
+    <p><strong>Daily Case:</strong> 5 cases a day, the same for everyone, one try each. A wrong suspect or a wrong proof lets the liar walk. <strong>Career:</strong> Book 1, The Black Ledger, one story in 30 missions. You search scenes, question suspects, rebuild timelines, compare documents and connect the evidence. <strong>Rush:</strong> a quick game against the clock: catch as many liars as you can before you run out of time or lives.</p>
+    <h3>Daily 5</h3>
+    <p>Most days the Daily is <strong>one mystery in five connected cases</strong>. Each case opens the next, and what you prove goes into your <strong>Notebook</strong> for the cases ahead. One wrong answer ends the day, so take your time. You get one free <strong>Hunch</strong> a day, and the full story opens when the next day's cases arrive.</p>
+    <h3>Streaks, shields and keys</h3>
+    <p>Play the Daily every day to grow your streak. A <strong>Streak Shield</strong> saves it if you miss a day. A <strong>Case Key</strong> opens a Daily you missed, with full rewards. You earn one of each every 7 days in a row.</p>
+    <p class="muted">Keyboard: keys 1-5 pick, Enter confirms, Esc cancels.</p>
+    <button class="btn primary wide" type="button" data-close>Got it</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-stats" class="profile-dlg" aria-labelledby="stats-h">
+  <div class="dlg">
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <!-- profile: an ID card. The mugshot is sketched from the name, so it changes as you type. -->
+    <div class="id-card">
+      <button class="mug id-mug" id="pf-mug" type="button" aria-label="Change your face"></button>
+      <div class="id-main">
+        <h2 id="stats-h">Detective</h2>
+        <p class="id-title" id="pf-title"></p>
+        <span class="xpbar" role="progressbar" id="pf-xpbar" aria-valuemin="0"><span id="pf-xp"></span></span>
+        <p class="muted small" id="pf-since"></p>
+      </div>
+      <span class="id-badge" id="pf-badge" aria-hidden="true"></span>
+    </div>
+    <form class="pf-form" id="pf-form" novalidate>
+      <label class="field-label" for="pf-input">Your detective name</label>
+      <div class="field-row">
+        <input class="field" id="pf-input" name="name" type="text" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Pick a name">
+        <button class="btn primary" type="submit" id="pf-save">Save</button>
+      </div>
+      <p class="field-error" id="pf-error" role="alert" hidden></p>
+      <p class="muted small" id="pf-note">Other players see it on leaderboards and on challenges you share.</p>
+    </form>
+    <!-- WEB-ONLY:START -->
+    <div class="acct web-only" id="acct" hidden>
+      <p class="acct-h">☁️ Saved online</p>
+      <p class="small" id="acct-text"></p>
+      <button class="btn google wide" type="button" id="btn-google">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h6a5.1 5.1 0 0 1-2.2 3.4v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.2V7H2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 2.8C6.6 7.3 9.1 5.4 12 5.4z"/></svg>
+        Sign in with Google
+      </button>
+      <div class="acct-links">
+        <button class="link-btn" type="button" id="btn-signout" hidden>Sign out</button>
+        <button class="link-btn" type="button" id="btn-oldcode">Have an old save code?</button>
+      </div>
+    </div>
+    <!-- WEB-ONLY:END -->
+    <h3>Record</h3>
+    <dl class="stat-row" id="stats-row"></dl>
+    <h3>Daily Case: liars caught per day</h3>
+    <div class="dist" id="stats-dist"></div>
+    <dl class="stat-row" id="stats-row2"></dl>
+    <h3 id="stats-badges-h" hidden>Leaderboard badges</h3>
+    <p class="badges" id="stats-badges" hidden></p>
+  </div>
+</dialog>
+
+<dialog id="dlg-login" aria-labelledby="login-h">
+  <div class="dlg center">
+    <h2 id="login-h">Daily reward</h2>
+    <p id="login-text">Come back every day for bigger rewards.</p>
+    <ol class="calendar" id="calendar"></ol>
+    <button class="btn primary wide" type="button" id="btn-login-claim">Claim</button>
+    <button class="btn ghost wide" type="button" id="btn-login-double" hidden></button>
+  </div>
+</dialog>
+
+<dialog id="dlg-rank" aria-labelledby="rank-h">
+  <div class="dlg center">
+    <div class="rank-badge" id="rank-badge"></div>
+    <p class="eyebrow" id="rank-eyebrow">Promotion</p>
+    <h2 id="rank-h">Detective</h2>
+    <p id="rank-text"></p>
+    <ul class="reward-list" id="rank-rewards"></ul>
+    <button class="btn primary wide" type="button" data-close>Back to work</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-chance" aria-labelledby="chance-h">
+  <div class="dlg">
+    <h2 id="chance-h">Out of lives</h2>
+    <p id="chance-text"></p>
+    <button class="btn primary wide" id="btn-chance-yes" type="button">Keep going</button>
+    <button class="btn ghost wide" id="btn-chance-no" type="button">End the run</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-setup" aria-labelledby="setup-h">
+  <form class="dlg" id="setup-form" method="dialog" novalidate>
+    <h2 id="setup-h">Create your detective</h2>
+    <p id="setup-why">Pick a face and a name. Other detectives see them on the leaderboards.</p>
+    <div class="face-grid" id="setup-faces" role="radiogroup" aria-label="Your face"></div>
+    <div id="setup-name-box">
+      <label class="field-label" for="setup-name">Detective name</label>
+      <input class="field" id="setup-name" type="text" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false">
+      <p class="muted small">You can change it once later, in your profile.</p>
+    </div>
+    <p class="field-error" id="setup-error" role="alert" hidden></p>
+    <button class="btn primary wide" type="submit" id="setup-go">Start</button>
+  </form>
+</dialog>
+
+<!-- WEB-ONLY:START -->
+<dialog id="dlg-board" aria-labelledby="board-h">
+  <div class="dlg">
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="board-h">Leaderboard</h2>
+    <p class="demo-note" id="board-demo" hidden>Demo mode: these players are made up, and nothing you post leaves this device.</p>
+    <div class="board-head" id="board-head" hidden></div>
+    <p class="board-note" id="board-note"></p>
+    <ol class="board" id="board-list" aria-live="polite"></ol>
+    <div class="board-me" id="board-me"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-name" aria-labelledby="name-h">
+  <form class="dlg" id="name-form" method="dialog" novalidate>
+    <h2 id="name-h">Join the leaderboard</h2>
+    <p id="name-why">Pick a detective name. Other players will see it next to your score.</p>
+    <label class="field-label" for="name-input">Detective name</label>
+    <input class="field" id="name-input" name="name" type="text" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" required>
+    <p class="field-error" id="name-error" role="alert" hidden></p>
+    <button class="btn primary wide" type="submit" id="name-save">Join</button>
+    <button class="btn ghost wide" type="button" data-close>Not now</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-reward" aria-labelledby="reward-h">
+  <div class="dlg center">
+    <p class="reward-badge" id="reward-badge" aria-hidden="true"></p>
+    <h2 id="reward-h">You made the top 10!</h2>
+    <p id="reward-text"></p>
+    <ul class="reward-list" id="reward-list"></ul>
+    <button class="btn primary wide" type="button" data-close>Nice!</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-friends" aria-labelledby="fr-h">
+  <form class="dlg" id="fr-form" novalidate>
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="fr-h">Friends</h2>
+    <p class="muted" id="fr-count"></p>
+    <div class="fr-code-box">
+      <span class="muted small">Your friend code</span>
+      <b class="fr-code" id="fr-code">······</b>
+      <div class="dlg-row"><button class="btn primary" type="button" id="fr-share">Share</button><button class="btn ghost" type="button" id="fr-copy">Copy</button></div>
+    </div>
+    <label class="field-label" for="fr-add-input">Add a friend</label>
+    <div class="field-row"><input class="field code" id="fr-add-input" type="text" maxlength="6" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" id="fr-add" type="submit">Send request</button></div>
+    <p class="field-error" id="fr-error" role="alert" hidden></p>
+    <h3 class="sec" id="fr-inbox-h" hidden>Requests</h3>
+    <ul class="fr-list" id="fr-inbox"></ul>
+    <h3 class="sec">Your friends</h3>
+    <ul class="fr-list" id="fr-list"></ul>
+  </form>
+</dialog>
+
+<dialog id="dlg-restore" aria-labelledby="restore-h">
+  <form class="dlg" id="restore-form" novalidate>
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="restore-h">Use an old save code</h2>
+    <p>Before accounts, the game gave you a 12-letter save code. Enter it to bring that progress into your account. New progress saves to your account by itself.</p>
+    <label class="field-label" for="restore-code">Save code</label>
+    <input class="field code" id="restore-code" type="text" maxlength="16" placeholder="ABCD-EFGH-JKMN" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <p class="field-error" id="restore-error" role="alert" hidden></p>
+    <button class="btn primary wide" type="submit" id="restore-go">Restore</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-reminder" aria-labelledby="rem-h">
+  <div class="dlg">
+    <button class="icon-btn dlg-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="rem-h">Daily reminder</h2>
+    <p>Add a daily alarm to your calendar, so you never miss a case or lose your streak.</p>
+    <label class="field-label" for="rem-time">Remind me every day at</label>
+    <input class="field" id="rem-time" type="time" value="09:00">
+    <a class="btn primary wide" id="rem-google" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+    <button class="btn ghost wide" id="rem-ics" type="button">Apple or Outlook calendar (.ics)</button>
+    <p class="muted small">It's a normal calendar event. You can delete it any time.</p>
+  </div>
+</dialog>
+<!-- WEB-ONLY:END -->
+
+<dialog id="dlg-notice" aria-labelledby="notice-h">
+  <div class="dlg center">
+    <div class="notice-icon" id="notice-icon" aria-hidden="true"></div>
+    <p class="eyebrow" id="notice-eyebrow" hidden></p>
+    <h2 id="notice-h"></h2>
+    <p id="notice-text"></p>
+    <div class="notice-body" id="notice-body"></div>
+    <button class="btn primary wide" id="notice-yes" type="button">OK</button>
+    <button class="btn ghost wide" id="notice-no" type="button" hidden></button>
+  </div>
+</dialog>
+</div>
+
+<!-- WEB-ONLY:START -->
+<aside class="ad-rail left" aria-label="Advertisement" hidden></aside>
+<aside class="ad-rail right" aria-label="Advertisement" hidden></aside>
+<!-- WEB-ONLY:END -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="boot" id="boot" aria-hidden="true"><img class="boot-ico" src="assets/icon-192.png" alt="" width="192" height="192"><span class="boot-title">Liar<span class="q">Hunt</span></span><span class="boot-bar"><span></span></span></div>
+
+<script src="js/config.js"></script>
+<script src="js/cases.js"></script>
+<script src="js/seasons.js"></script>
+<script src="js/book1.js"></script>
+<script src="js/engine.js"></script>
+<!-- WEB-ONLY:START -->
+<script src="js/ads.js"></script>
+<script src="js/leaderboard.js"></script>
+<script>
+  // Analytics: off until analytics.gaId is set in js/config.js. Events sent before the script loads wait in dataLayer.
+  (function (id) {
+    if (!id) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    // EEA, UK and Switzerland: no Analytics or ad cookies until the player agrees in the AdSense consent message,
+    // which passes the answer on (AdSense > Privacy & messaging > European regulations > consent mode boxes).
+    window.gtag("consent", "default", {
+      ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied",
+      wait_for_update: 500,
+      region: ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
+        "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"]
+    });
+    window.gtag("js", new Date());
+    window.gtag("config", id);
+    var s = document.createElement("script");
+    s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+    document.head.appendChild(s);
+  })((window.WL_CONFIG.analytics || {}).gaId);
+</script>
+<!-- WEB-ONLY:END -->
+<script src="js/platform.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/book.js"></script>
+<script src="js/art.js"></script>
+<script src="js/chapter.js"></script>
+<script src="js/storycheck.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
