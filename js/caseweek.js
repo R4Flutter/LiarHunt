@@ -223,6 +223,7 @@
     if (!c || !released(c)) { location.hash = "#/"; return; }
     var p = C(n);
     if (!p.started) { p.started = Date.now(); save(); track("chapter_start", { chapter: n, story: ST.id }); }
+    resumeClock(n);
     var splashImg = c.steps[0].img || ST.cover.wide;
     var briefing = "";
     if (n > 1) {
@@ -259,12 +260,12 @@
     if (scrollToNew) { var el = $("#step" + Math.min(p.step, c.steps.length - 1)); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
   }
   function stepTitle(s) { return { search: "Search", interview: "Question the staff", deduce: "Write it up", hunch: "Your hunch", records: "Read the records", timeline: "Rebuild the hour", report: "The final report" }[s.type]; }
-  function stepAsk(s) { return s.type === "hunch" ? "Who is behind the whole thing? Lock in your hunch. It's revealed when the case closes." : ""; }
+  function stepAsk(s) { return s.type === "hunch" ? "Who is behind the whole thing? Lock in your hunch. It's revealed when the case closes, with how many days you called it." : ""; }
 
   function doneSummary(n, s, i) {
     var p = C(n);
     if (s.type === "search") return '<div class="chips">' + s.spots.filter(function (x) { return x.gives; }).map(function (x) { return '<span class="chip on">' + icon("check") + esc(ev(x.gives).title) + "</span>"; }).join("") + "</div>";
-    if (s.type === "interview") { var pp = ST.people[s.lie.who]; return '<div class="confession"><span class="mono">' + esc(pp.name) + ' caught lying</span><q>' + esc(s.confession) + "</q><p>" + esc(s.why) + "</p></div>"; }
+    if (s.type === "interview") { var pp = ST.people[s.lie.who]; return '<div class="confession"><span class="mono">' + esc(pp.name) + (p.assisted ? " caught lying, by the chief" : " caught lying") + '</span><q>' + esc(s.confession) + "</q><p>" + esc(s.why) + "</p></div>"; }
     if (s.type === "deduce") return '<div class="caption"><span class="tag">Added to your notebook</span>' + esc(ST.findings[s.finding]) + "</div>";
     if (s.type === "hunch") { var h = S.hunches[n]; return "<p>Your hunch: <b>" + esc(h ? ST.people[h].name : "none") + "</b></p>"; }
     if (s.type === "records") return '<div class="caption"><span class="tag">Found</span>' + esc(s.why) + "</div>";
@@ -322,7 +323,7 @@
   }
 
   function interviewBody(n, s, i) {
-    var p = C(n), have = evidenceFor(n);
+    var p = C(n), have = evidenceFor(n), wait = p.iNeedAd && !p.caughtWho, off = wait ? " disabled" : "";
     var people = s.people.map(function (pe) {
       var pp = ST.people[pe.who];
       var caught = p.caughtWho === pe.who;
@@ -331,24 +332,35 @@
       var asks = pe.asks.filter(function (a) { return have.indexOf(a.about) >= 0 && p.asked.indexOf(pe.who + ":" + a.about) < 0; });
       return '<div class="person' + (caught ? " caught" : "") + '" id="p-' + pe.who + '"><div class="face"><img class="calm" src="' + img(pp.img, "sm") + '" alt=""><img class="caught" src="' + img(pp.caught, "sm") + '" alt=""></div>' +
         '<div><div class="who"><b>' + esc(pp.name) + "</b><span>" + esc(pp.role) + '</span></div><div class="lines">' +
-        lines.map(function (l) { var cls = (p.sel === l.id ? " sel" : "") + (p.caughtWho && l.id === s.lie.line ? " lie" : "") + (l.fresh ? " new" : ""); return '<button class="line' + cls + '" data-act="line" data-i="' + i + '" data-line="' + l.id + '" data-who="' + pe.who + '">' + esc(l.text) + "</button>"; }).join("") +
-        "</div>" + (asks.length ? '<div class="asks"><span class="lbl">Ask about</span>' + asks.map(function (a) { return '<button class="chip ask" data-act="ask" data-i="' + i + '" data-who="' + pe.who + '" data-about="' + a.about + '">' + esc(ev(a.about).title) + "</button>"; }).join("") + "</div>" : "") + "</div></div>";
+        lines.map(function (l) { var cls = (p.sel === l.id ? " sel" : "") + (p.caughtWho && l.id === s.lie.line ? " lie" : "") + (l.fresh ? " new" : ""); return '<button class="line' + cls + '" data-act="line" data-i="' + i + '" data-line="' + l.id + '" data-who="' + pe.who + '"' + off + ">" + esc(l.text) + "</button>"; }).join("") +
+        "</div>" + (asks.length ? '<div class="asks"><span class="lbl">Ask about</span>' + asks.map(function (a) { return '<button class="chip ask" data-act="ask" data-i="' + i + '" data-who="' + pe.who + '" data-about="' + a.about + '"' + off + ">" + esc(ev(a.about).title) + "</button>"; }).join("") + "</div>" : "") + "</div></div>";
     }).join("");
     var bar = "";
     if (p.caughtWho === s.lie.who) {
-      return '<div class="people">' + people + '</div><div class="confession"><span class="mono">' + esc(ST.people[s.lie.who].name) + '</span><q>' + esc(s.confession) + "</q><p>" + esc(s.why) + '</p><div class="btn-row"><button class="btn red" data-act="next" data-i="' + i + '">Continue <span class="arr">&rarr;</span></button></div></div>';
+      return '<div class="people">' + people + '</div><div class="confession"><span class="mono">' + esc(ST.people[s.lie.who].name) + (p.assisted ? ", caught by the chief" : "") + '</span><q>' + esc(s.confession) + "</q><p>" + esc(s.why) + '</p><div class="btn-row"><button class="btn red" data-act="next" data-i="' + i + '">Continue <span class="arr">&rarr;</span></button></div></div>';
+    }
+    if (wait) {
+      var left = INTERVIEW_TRIES - (p.iWrong || 0);
+      return '<div class="people">' + people + '</div><div class="present-bar"><p style="margin:0">' + left + (left === 1 ? " try" : " tries") + ' left before the chief steps in.</p><button class="btn red" data-act="iretry" data-i="' + i + '">' + (hasAds() ? "Watch an ad to try again" : "Try again") + "</button></div>" +
+        '<p class="status bad" id="st' + i + '" aria-live="polite">Compare the times and places in your evidence with what they said.</p>';
     }
     if (p.sel) { var txt = ""; s.people.forEach(function (pe) { pe.lines.concat(pe.asks.map(function (a) { return a.line; })).forEach(function (l) { if (l.id === p.sel) txt = l.text; }); }); bar = '<div class="present-bar"><q>' + esc(txt) + '</q><button class="btn red" data-act="drawer" data-present="' + i + '">Present evidence</button></div>'; }
     return '<div class="people">' + people + "</div>" + bar + '<p class="status" id="st' + i + '" aria-live="polite">' + (s.lie.proof.length > 1 ? "This lie needs two pieces of evidence presented together." : "Tap a statement, then present the evidence that breaks it.") + "</p>";
   }
 
+  // How many daily hunches named the mastermind, out of the chapters that ask for one.
+  function hunchScore(who) {
+    var of = 0, right = 0;
+    CH.forEach(function (c) { if (c.steps.some(function (s) { return s.type === "hunch"; })) { of++; if (S.hunches[c.n] === who) right++; } });
+    return { right: right, of: of };
+  }
   function finalePanel(n) {
-    var s = chap(n).steps[0], m = ST.people[s.mastermind];
+    var s = chap(n).steps[0], m = ST.people[s.mastermind], hc = hunchScore(s.mastermind);
     var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>" + esc(c.day) + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
     return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img("crown") + '" alt="The Peacock Crown, recovered."><span class="big-stamp">CASE CLOSED</span>' +
       '<div class="caption"><span class="tag">03:10 AM, Khalapur toll plaza</span>' + esc(s.epilogue) + "</div>" +
       '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
-      (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
+      (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
       '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p></div></article>";
   }
 
@@ -385,7 +397,8 @@
     var need = s.spots.filter(function (z) { return z.gives; }).length, got = s.spots.filter(function (z) { return z.gives && p.found.indexOf(z.gives) >= 0; }).length;
     look.innerHTML = '<span class="counter">' + got + " of " + need + " clues found</span><b>" + esc(x.label) + '</b><p class="status' + (x.gives ? " good" : "") + '">' + esc(x.text) + "</p>";
     save();
-    if (got === need) { setTimeout(function () { advance(n); }, reduce ? 0 : 900); }
+    // Only the tap that finds the last clue moves on; extra taps during the pause must not skip later steps.
+    if (got === need && isNew) { setTimeout(function () { if (C(n).step === +i) advance(n); }, reduce ? 0 : 900); }
   }
 
   function onAsk(n, i, who, about) {
@@ -402,9 +415,19 @@
     closeDrawer();
     if (!right) {
       // The same answer whether the line or the proof was wrong, so a guess never confirms who is lying.
+      // Each wrong present costs a rewarded ad to keep going; the last allowed one brings in the chief (D-007).
       var result = p.sel !== s.lie.line ? "wrong_line" : "wrong_proof";
-      p.sel = null; save(); renderSteps(n, false);
-      miss(n, i, "That doesn't break it. Compare the times and places in your evidence with what they said.", { result: result });
+      p.sel = null; p.iWrong = (p.iWrong || 0) + 1;
+      if (p.iWrong >= INTERVIEW_TRIES) {
+        p.assisted = true; p.caughtWho = s.lie.who; p.iNeedAd = false; p.misses++; save();
+        track("miss", { chapter: n, step: i, result: result, tries: p.iWrong });
+        track("chief_steps_in", { chapter: n });
+        renderSteps(n, false); toast("The chief stepped in and broke the lie. No stamps this time.");
+        var el0 = $("#p-" + s.lie.who); if (el0) el0.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        return;
+      }
+      p.iNeedAd = true; save(); renderSteps(n, false);
+      miss(n, i, "That doesn't break it. Compare the times and places in your evidence with what they said.", { result: result, tries: p.iWrong });
       return;
     }
     p.caughtWho = s.lie.who; p.sel = null; save();
@@ -421,7 +444,8 @@
 
   function onRow(n, i, k) {
     var s = stepOf(n, i), p = C(n), row = $$(".ledger-row:not(.head)", $("#step" + i))[k];
-    if (+k === s.answer) { row.classList.add("hit"); if (p.found.indexOf(s.gives) < 0) p.found.push(s.gives); bumpDrawer(n); toast("Evidence added: " + ev(s.gives).title); var st = $("#st" + i); st.textContent = s.why; st.className = "status good"; save(); setTimeout(function () { advance(n); }, reduce ? 0 : 1100); }
+    if (p.step !== +i) return;
+    if (+k === s.answer) { if (row.classList.contains("hit")) return; row.classList.add("hit"); if (p.found.indexOf(s.gives) < 0) p.found.push(s.gives); bumpDrawer(n); toast("Evidence added: " + ev(s.gives).title); var st = $("#st" + i); st.textContent = s.why; st.className = "status good"; save(); setTimeout(function () { advance(n); }, reduce ? 0 : 1100); }
     else { if (p.tried.indexOf("row" + k) < 0) p.tried.push("row" + k); row.classList.add("miss"); row.disabled = true; miss(n, i, s.miss || "Not that line. Read every column again."); }
   }
   function onTl(n, i, id) {
@@ -467,6 +491,18 @@
     miss(n, i, right + " of " + all.length + " answers are right. Check your notebook, then file again.", { right: right, filings: p.filings });
   }
   var REFILE_ADS = 3;
+  // Wrong presents allowed per interview: each one before the last costs a rewarded ad; the last one brings in the chief.
+  var INTERVIEW_TRIES = 3;
+  function retryInterview(n, i) {
+    var p = C(n), btn = $('#step' + i + ' [data-act="iretry"]');
+    if (btn) btn.disabled = true;
+    rewarded("interview_retry").then(function (ok) {
+      if (btn) btn.disabled = false;
+      if (!ok) { toast("No reward this time. Try again when you're ready."); return; }
+      p.iAds = (p.iAds || 0) + 1; p.iNeedAd = false; save(); track("interview_retry", { chapter: n, ads: p.iAds });
+      renderSteps(n, false);
+    });
+  }
   function refileLabel(p) {
     var left = REFILE_ADS - (p.ads || 0);
     if (!p.needAd) return "File the report";
@@ -495,12 +531,28 @@
     p.hints++; save(); track("hint", { chapter: n, step: i });
     if (s.type === "search") { var k = -1; s.spots.forEach(function (x, j) { if (k < 0 && x.gives && p.found.indexOf(x.gives) < 0) k = j; }); var b = $$("#scene" + i + " .spot")[k]; if (b) { b.classList.add("hinted"); b.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center", inline: "center" }); } return toast("The magnifier circles a clue."); }
     if (s.type === "interview") {
-      var lie = s.lie, pe = s.people.filter(function (x) { return x.who === lie.who; })[0];
-      var hidden = pe.lines.every(function (l) { return l.id !== lie.line; }) && p.asked.indexOf(lie.who + ":" + pe.asks.filter(function (a) { return a.line.id === lie.line; })[0].about) < 0;
-      // The magnifier points at evidence, never at a person: the player still has to make the link (D-006).
-      if (hidden) { var a = pe.asks.filter(function (x) { return x.line.id === lie.line; })[0]; return toast("Not everyone has said everything. Ask about: " + ev(a.about).title); }
+      if (p.caughtWho) return toast("The lie is broken. Read the confession, then continue.");
+      if (p.iNeedAd) { p.hints--; save(); return toast("Tap Try again first."); }
+      var lie = s.lie, pe = s.people.filter(function (x) { return x.who === lie.who; })[0], who = ST.people[lie.who];
+      var askFor = pe.asks.filter(function (x) { return x.line.id === lie.line; })[0];
+      var hidden = pe.lines.every(function (l) { return l.id !== lie.line; }) && p.asked.indexOf(lie.who + ":" + askFor.about) < 0;
       var titles = lie.proof.map(function (x) { return ev(x).title; });
-      return toast(titles.length > 1 ? "Read these together, then every statement: " + titles.join(" + ") : "Read this again, then every statement: " + titles[0]);
+      var proofTip = titles.length > 1 ? titles.join(" + ") : titles[0];
+      // The magnifier escalates (D-007): 1st press names the evidence, 2nd the person, 3rd marks the line.
+      p.iHint = (p.iHint || 0) + 1; save();
+      var el1 = $("#p-" + lie.who);
+      if (p.iHint === 1) {
+        if (hidden) return toast("Not everyone has said everything. Ask about: " + ev(askFor.about).title);
+        return toast(titles.length > 1 ? "Read these together, then every statement: " + proofTip : "Read this again, then every statement: " + proofTip);
+      }
+      if (p.iHint === 2) {
+        if (el1) { shake(el1); el1.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); }
+        return toast("Look hard at what " + who.name.split(" ")[0] + " says" + (hidden ? ". Ask " + who.name.split(" ")[0] + " about: " + ev(askFor.about).title + "." : ".") + " Proof: " + proofTip);
+      }
+      if (hidden) p.asked.push(lie.who + ":" + askFor.about);
+      p.sel = lie.line; p.lastAsk = null; save(); renderSteps(n, false);
+      el1 = $("#p-" + lie.who); if (el1) el1.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      return toast("The magnifier marks the line. Present: " + proofTip);
     }
     if (s.type === "records") { var r = $$(".ledger-row:not(.head)", $("#step" + i))[s.answer]; if (r) shake(r); return toast(s.hint || "Read every column of each line."); }
     if (s.type === "timeline") { onTl(n, i, s.order[p.tl.length]); return; }
@@ -549,7 +601,7 @@
     var b = [["Clean", "No wrong guesses"], ["Sharp", "Under " + fmt(ST.par || 360)], ["Unaided", "No magnifier"]].map(function (x, k) { return '<div class="badge' + (p.stamps[k] ? " on" : "") + '"><span class="seal">' + (p.stamps[k] ? "&#10003;" : "&ndash;") + "</span><b>" + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("");
     var d = $("#debrief");
     var face = lie ? ST.people[lie.who] : c.steps[0].mastermind ? ST.people[c.steps[0].mastermind] : null;
-    d.innerHTML = '<div class="debrief" role="document">' + (face ? '<img class="caught-face" src="' + img(face.caught, "sm") + '" alt="">' : "") + '<span class="solved">' + (c.steps[0].type === "report" ? "CASE CLOSED" : "CHAPTER SOLVED") + "</span><h2>" + (lie ? "You caught " + esc(name.split(" ")[0]) : "Case closed") + "</h2>" +
+    d.innerHTML = '<div class="debrief" role="document">' + (face ? '<img class="caught-face" src="' + img(face.caught, "sm") + '" alt="">' : "") + '<span class="solved">' + (c.steps[0].type === "report" ? "CASE CLOSED" : "CHAPTER SOLVED") + "</span><h2>" + (lie ? (p.assisted ? "The chief caught " : "You caught ") + esc(name.split(" ")[0]) : "Case closed") + "</h2>" +
       '<p class="mono">' + esc(c.title) + " &middot; " + fmt(p.t) + " &middot; " + p.misses + (p.misses === 1 ? " miss" : " misses") + '</p><div class="badges">' + b + "</div>" +
       (nxt ? '<div class="next-up"><span class="mono">' + esc(nxt.day) + ", chapter " + nxt.n + '</span><span class="t">' + esc(nxt.teaser) + "</span>" + (released(nxt) ? '<a class="btn red" href="#/ch/' + nxt.n + '" data-act="closedebrief">Play chapter ' + nxt.n + "</a>" : '<span>Unseals in <span class="countdown" data-cd="' + nxt.date + '" style="font-size:1.5rem">' + untilDate(nxt.date) + "</span></span>") + "</div>"
         : '<div class="next-up"><span class="t">' + esc(ST.next.text) + "</span></div>") +
@@ -560,8 +612,10 @@
     var c = chap(n), p = C(n), lie = lieOf(c);
     var marks = CH.map(function (x) { var q = S.ch[x.n]; return q && q.done ? (q.stamps.filter(Boolean).length === 3 ? "■" : "▣") : released(x) ? "□" : "·"; }).join(" ");
     var stampTxt = p.stamps.map(function (on) { return on ? "★" : "☆"; }).join("");
-    var how = p.assisted ? "Case closed by the chief" : (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + ", " + p.misses + (p.misses === 1 ? " miss" : " misses");
-    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + how + "\n" + marks + "\nhttps://liarhunt.com/";
+    var how = p.assisted ? (lie ? "The chief caught the liar" : "Case closed by the chief") : (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + ", " + p.misses + (p.misses === 1 ? " miss" : " misses");
+    // Hunch tally only on the finale: earlier it would hint at who planned it.
+    var hc = c.steps[0].mastermind ? hunchScore(c.steps[0].mastermind) : null;
+    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + how + (hc && hc.of ? "\nCalled it " + hc.right + " of " + hc.of + " days" : "") + "\n" + marks + "\nhttps://liarhunt.com/";
   }
   function share(n) {
     var t = shareText(n); track("share", { chapter: n });
@@ -621,6 +675,7 @@
       case "lockhunch": onLockHunch(n, +i); break;
       case "rq": onRq(n, +i, +t.getAttribute("data-q"), +t.getAttribute("data-j")); break;
       case "submit": onSubmit(n, +i); break;
+      case "iretry": retryInterview(n, +i); break;
       case "hint": hint(n); break;
       case "share": share(+t.getAttribute("data-n")); break;
       case "remind": remind(); break;
@@ -635,10 +690,16 @@
   function route() {
     closeDrawer(); var dd = $("#debrief"); if (dd && dd.open) dd.close();
     var n = routeN();
+    Object.keys(S.ch).forEach(function (k) { var q = S.ch[k]; if (+k !== n && q.started && !q.done && !q.pausedAt) { q.pausedAt = Date.now(); save(); } });
     if (n) renderChapter(n); else renderToday();
     window.scrollTo(0, 0);
   }
   addEventListener("hashchange", route);
+  // The chapter clock only counts time on the page: a trip to WhatsApp (or a closed tab) doesn't eat into "Sharp".
+  function pauseClock() { var n = routeN(), p = n && S.ch[n]; if (p && p.started && !p.done && !p.pausedAt) { p.pausedAt = Date.now(); save(); } }
+  function resumeClock(n) { var p = n && S.ch[n]; if (p && p.pausedAt) { if (!p.done) p.started += Math.max(0, Date.now() - p.pausedAt); delete p.pausedAt; save(); } }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) pauseClock(); else resumeClock(routeN()); });
+  addEventListener("pagehide", pauseClock);
   setInterval(function () {
     $$("[data-cd]").forEach(function (el) {
       var d = el.getAttribute("data-cd"); el.textContent = untilDate(d);
