@@ -157,6 +157,15 @@ p { margin: 0; }
 button.day:active { transform: translate(2px, 2px); }
 .day .lock { width: 18px; height: 18px; color: var(--grey); }
 
+/* your record: totals across stories */
+.record { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; }
+.rec { display: grid; align-content: start; gap: 4px; padding: 12px; background: var(--night-2); border: var(--edge) solid var(--ink); border-radius: var(--r); color: var(--paper); box-shadow: 5px 5px 0 oklch(0 0 0 / 0.45); }
+.rec .n { font-family: var(--display); font-weight: 900; font-size: 2.6rem; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.rec b { font-family: var(--display); font-weight: 800; font-size: 1.05rem; text-transform: uppercase; line-height: 1; }
+.rec span:not(.n) { font-size: 0.8rem; color: var(--mist); line-height: 1.25; }
+@media (max-width: 420px) { .record { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rec .n { font-size: 2.2rem; } }
+.share-grid { margin: 0; font-size: 1.5rem; letter-spacing: 0.12em; line-height: 1; }
+
 /* lineup of suspects in front of a height chart */
 .lineup { position: relative; border: var(--edge) solid var(--ink); border-radius: var(--r); overflow: hidden; background: var(--paper-2); box-shadow: 8px 8px 0 oklch(0 0 0 / 0.45);
   background-image: repeating-linear-gradient(180deg, transparent 0 39px, oklch(0.17 0.012 262 / 0.16) 39px 41px); }

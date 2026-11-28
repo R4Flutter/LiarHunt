@@ -35,7 +35,8 @@
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
-  function track(ev, p) { try { if (window.gtag) window.gtag("event", ev, p || {}); } catch (e) { /* ignore */ } }
+  // Test sessions (?dev=1&date=) never reach GA4, so fake dates can't pollute the numbers (R-6).
+  function track(ev, p) { try { if (DEV) { if (window.console) console.debug("[track]", ev, p || {}); return; } if (window.gtag) window.gtag("event", ev, p || {}); } catch (e) { /* ignore */ } }
   function toast(t) { var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 2700); }
   function shake(el) { if (!el || reduce) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
   function seeded(arr, seed) { var a = arr.slice(), s = seed; for (var i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; var j = Math.floor(s / 233280 * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -54,12 +55,32 @@
   function dayLabel(dateISO) { var p = dateISO.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); }
 
   /* ---------- state ---------- */
-  function fresh() { return { v: 1, story: ST.id, ch: {}, hunches: {}, best: 0, seen: {} }; }
-  var S = (function () { try { var s = JSON.parse(localStorage.getItem(CW_KEY)); if (s && s.v === 1) { if (s.story !== ST.id) { s.story = ST.id; s.ch = {}; s.hunches = {}; } return s; } } catch (e) { /* private mode */ } return fresh(); })();
+  var CH = ST.chapters;
+  // S.ch and S.hunches always hold the current story. Older stories move to S.past[id] (R-3), never wiped.
+  // S.cal: every chapter date this player's stories had; S.days: the dates they solved that day's chapter on the day.
+  // S.rec[id]: a summary per story for "Your record", written while that story is current.
+  function fresh() { return { v: 1, story: ST.id, ch: {}, hunches: {}, best: 0, seen: {}, past: {}, cal: [], days: [], rec: {} }; }
+  var NEW_PLAYER = false;
+  var S = (function () {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(CW_KEY)); } catch (e) { /* private mode */ }
+    if (!s || s.v !== 1) { s = fresh(); NEW_PLAYER = true; }
+    s.ch = s.ch || {}; s.hunches = s.hunches || {}; s.past = s.past || {}; s.cal = s.cal || []; s.days = s.days || []; s.rec = s.rec || {};
+    if (s.story !== ST.id) {
+      if (s.story && (Object.keys(s.ch).length || Object.keys(s.hunches).length)) s.past[s.story] = { ch: s.ch, hunches: s.hunches };
+      var back = s.past[ST.id]; delete s.past[ST.id];
+      s.story = ST.id; s.ch = back ? back.ch : {}; s.hunches = back ? back.hunches : {};
+    }
+    CH.forEach(function (c) {
+      if (s.cal.indexOf(c.date) < 0) s.cal.push(c.date);
+      var p = s.ch[c.n]; if (p && p.done && p.solvedOn === c.date && s.days.indexOf(c.date) < 0) s.days.push(c.date);
+    });
+    s.cal.sort();
+    return s;
+  })();
   function save() { try { localStorage.setItem(CW_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: play continues in memory */ } }
   function C(n) { return S.ch[n] || (S.ch[n] = { step: 0, found: [], asked: [], tried: [], misses: 0, hints: 0, started: 0, done: false, blanks: {}, tl: [], locked: [], picks: {} }); }
 
-  var CH = ST.chapters;
   function chap(n) { return CH[n - 1]; }
   function released(c) { return c.date <= today(); }
   function current() { var cur = null; CH.forEach(function (c) { if (released(c)) cur = c; }); return cur; }
@@ -67,13 +88,17 @@
   function findingOf(c) { var f = null; c.steps.forEach(function (s) { if (s.finding) f = s.finding; }); return f; }
   function lieOf(c) { var l = null; c.steps.forEach(function (s) { if (s.lie) l = s.lie; }); return l; }
 
+  // Monday of the calendar week a date falls in.
+  function weekOf(dateISO) { var p = dateISO.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); }
+  // Chapters solved on their own day, in a row, across stories (R-2). Days with no chapter (Sundays, a gap
+  // before the next story) aren't on the calendar, so they never break it. One missed chapter a week is free.
   function streak() {
-    var list = CH.filter(released), cur = 0, freeze = 1, t = today();
+    var t = today(), list = S.cal.filter(function (d) { return d <= t; }), cur = 0, used = {};
     for (var i = list.length - 1; i >= 0; i--) {
-      var c = list[i], p = S.ch[c.n];
-      if (p && p.done && p.solvedOn === c.date) { cur++; continue; }
-      if (c.date === t) continue;            // today's chapter is still open: it can't break the streak yet
-      if (freeze > 0) { freeze--; continue; } // one free miss a week
+      var d = list[i];
+      if (S.days.indexOf(d) >= 0) { cur++; continue; }
+      if (d === t) continue;                       // today's chapter is still open: it can't break the streak yet
+      if (!used[weekOf(d)]) { used[weekOf(d)] = 1; continue; } // one free miss a week
       break;
     }
     if (cur > (S.best || 0)) { S.best = cur; save(); }
@@ -99,7 +124,7 @@
     var s = streak();
     var tally = ""; for (var i = 0; i < Math.min(s, 9); i++) tally += "<i" + ((i + 1) % 5 === 0 ? ' class="x"' : "") + "></i>";
     return '<header class="bar"><div class="wrap bar-in">' + inner +
-      '<div class="streak" title="Chapters solved on their day in a row">' + (s ? '<span class="tally" aria-hidden="true">' + tally + "</span>" + s + " <small>day streak</small>" : "<small>No streak yet</small>") + "</div>" +
+      '<div class="streak" title="Chapters solved on their own day, in a row. Sundays and one missed chapter a week don\'t break it.">' + (s ? '<span class="tally" aria-hidden="true">' + tally + "</span>" + s + " <small>day streak</small>" : "<small>No streak yet</small>") + "</div>" +
       "</div></header>";
   }
   function logoBtn() { return '<a class="logo" href="#/" aria-label="LiarHunt home"><img src="' + img("logo", "sm") + '" alt="LiarHunt" width="600" height="312"></a>'; }
@@ -119,7 +144,8 @@
     } else if (lastDone || (cur.n === last.n && S.ch[last.n] && S.ch[last.n].done)) {
       card = '<div class="meta"><span>Case closed</span><span>' + CH.length + " of " + CH.length + "</span></div>" +
         "<h2>Case closed</h2><p class=\"prev\">" + esc(last.steps[0].epilogue || "") + "</p>" +
-        '<div class="row"><span>Next case in</span><span class="countdown" data-cd="' + ST.next.date + '">' + untilDate(ST.next.date) + "</span></div>" +
+        (ST.next.date > today() ? '<div class="row"><span>Next case in</span><span class="countdown" data-cd="' + ST.next.date + '">' + untilDate(ST.next.date) + "</span></div>"
+          : '<div class="row"><span>The next case is on its way. Check back soon.</span></div>') +
         '<div class="row"><a class="btn" href="#/ch/' + last.n + '">Read the final report</a><button class="btn ghost" style="color:var(--ink);border-color:var(--ink)" data-act="remind">' + icon("bell") + "Remind me</button></div>";
     } else {
       var p = S.ch[cur.n], nxt = nextUnreleased();
@@ -148,7 +174,7 @@
       '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title"><span><i>The Crown</i></span><span><i>Job</i></span></h1>' +
       '<p class="hook">' + esc(ST.hook) + " <b>One chapter a day. Find the liar, prove it, close the case.</b></p>" +
       '<div class="today-card">' + card + "</div></div></section>" +
-      '<div class="wrap">' + weekStrip() + lineup() + notebook() + howTo() + "</div>" +
+      '<div class="wrap">' + weekStrip() + record() + lineup() + notebook() + howTo() + "</div>" +
       '<footer class="wrap foot"><span>LiarHunt. A new case every week, Monday to Saturday.</span><span><a href="privacy.html">Privacy</a></span></footer>' +
       "</main>";
     app.innerHTML = html;
@@ -188,6 +214,30 @@
     return '<section class="sec" aria-labelledby="pi"><div class="sec-h"><h2 id="pi">Persons of interest</h2><p>' + (count ? count + " caught lying so far. Someone is still hiding something." : "Five people were near the vault tonight. Every one of them has a story.") + '</p></div><div class="lineup"><div class="lineup-in">' + cards + "</div></div></section>";
   }
 
+  /* "Your record": totals across every story this player has played. Hunches only count once a case is closed,
+     so the record never hints at who planned the current one. */
+  function recNow() {
+    var r = { title: ST.title, solved: 0, clean: 0, closed: 0, hr: 0, hof: 0 }, last = CH[CH.length - 1], lp = S.ch[last.n];
+    CH.forEach(function (c) { var p = S.ch[c.n]; if (p && p.done) { r.solved++; if (p.stamps && p.stamps.every(Boolean)) r.clean++; } });
+    if (lp && lp.done) { r.closed = 1; var m = last.steps[0].mastermind; if (m) { var hc = hunchScore(m); r.hr = hc.right; r.hof = hc.of; } }
+    S.rec[ST.id] = r;
+    return r;
+  }
+  function record() {
+    recNow();
+    var t = { solved: 0, clean: 0, closed: 0, hr: 0, hof: 0 };
+    Object.keys(S.rec).forEach(function (k) { var r = S.rec[k]; Object.keys(t).forEach(function (f) { t[f] += r[f] || 0; }); });
+    if (!t.solved) return "";
+    var tiles = [
+      [S.best || 0, "Best streak", "Chapters solved on their day in a row"],
+      [t.solved, t.solved === 1 ? "Chapter solved" : "Chapters solved", ""],
+      [t.clean, "Perfect", "All three stamps"],
+      [t.closed, t.closed === 1 ? "Case closed" : "Cases closed", ""],
+      [t.hof ? t.hr + "/" + t.hof : "?", "Hunches right", t.hof ? "On closed cases" : "Revealed when a case closes"]
+    ].map(function (x) { return '<div class="rec"><span class="n">' + x[0] + "</span><b>" + x[1] + "</b>" + (x[2] ? "<span>" + x[2] + "</span>" : "") + "</div>"; }).join("");
+    return '<section class="sec" aria-labelledby="rec"><div class="sec-h"><h2 id="rec">Your record</h2><p>Every case you play adds to it. It stays on this device.</p></div><div class="record">' + tiles + "</div></section>";
+  }
+
   function notebook() {
     var items = [], night = [];
     CH.forEach(function (c) {
@@ -222,7 +272,7 @@
     var c = chap(n);
     if (!c || !released(c)) { location.hash = "#/"; return; }
     var p = C(n);
-    if (!p.started) { p.started = Date.now(); save(); track("chapter_start", { chapter: n, story: ST.id }); }
+    if (!p.started) { p.started = p.stepAt = Date.now(); p.sm = {}; p.sh = {}; p.g = 1; save(); track("chapter_start", { chapter: n, story: ST.id, mode: c.date === today() ? "today" : "catchup", new_player: NEW_PLAYER }); }
     resumeClock(n);
     var splashImg = c.steps[0].img || ST.cover.wide;
     var briefing = "";
@@ -361,23 +411,30 @@
       '<div class="caption"><span class="tag">03:10 AM, Khalapur toll plaza</span>' + esc(s.epilogue) + "</div>" +
       '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
       (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
-      '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p></div></article>";
+      (ST.next.date > today() ? '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p>" : '<p class="caption">The next case is on its way. Check back soon.</p>') + "</div></article>";
   }
 
   /* ---------- step actions ---------- */
   function stepOf(n, i) { return chap(n).steps[+i]; }
   function advance(n) {
-    var c = chap(n), p = C(n);
+    var c = chap(n), p = C(n), s = c.steps[p.step];
+    // Where players get stuck or quit inside a chapter (R-6). Seconds include time away; it's a rough signal.
+    if (s) track("step_done", { chapter: n, step: p.step, type: s.type, seconds: p.stepAt ? Math.round((Date.now() - p.stepAt) / 1000) : 0, misses: (p.sm || {})[p.step] || 0, hints: (p.sh || {})[p.step] || 0 });
+    p.stepAt = Date.now();
     p.step++;
     if (p.step >= c.steps.length) return finish(n);
     save(); renderSteps(n, true);
   }
   function miss(n, i, msg, extra) {
-    var p = C(n); p.misses++; save();
+    var p = C(n); p.misses++; bumpStep(p, "sm", i); save();
     var st = $("#st" + i); if (st) { st.textContent = msg; st.className = "status bad"; }
     shake($("#step" + i));
     track("miss", Object.assign({ chapter: n, step: i }, extra || {}));
   }
+
+  // Per-step counts for the share grid: sm = misses, sh = magnifier uses, red = steps the chief finished.
+  function bumpStep(p, f, i) { p[f] = p[f] || {}; p[f][i] = (p[f][i] || 0) + 1; }
+  function chiefStep(p, i) { p.red = p.red || []; if (p.red.indexOf(+i) < 0) p.red.push(+i); }
 
   function onSpot(n, i, k) {
     var s = stepOf(n, i), p = C(n), x = s.spots[k];
@@ -419,7 +476,7 @@
       var result = p.sel !== s.lie.line ? "wrong_line" : "wrong_proof";
       p.sel = null; p.iWrong = (p.iWrong || 0) + 1;
       if (p.iWrong >= INTERVIEW_TRIES) {
-        p.assisted = true; p.caughtWho = s.lie.who; p.iNeedAd = false; p.misses++; save();
+        p.assisted = true; p.caughtWho = s.lie.who; p.iNeedAd = false; p.misses++; bumpStep(p, "sm", i); chiefStep(p, i); save();
         track("miss", { chapter: n, step: i, result: result, tries: p.iWrong });
         track("chief_steps_in", { chapter: n });
         renderSteps(n, false); toast("The chief stepped in and broke the lie. No stamps this time.");
@@ -480,7 +537,7 @@
     if (right === all.length) { p.locked = all; save(); track("case_closed", { story: ST.id, filings: p.filings, ads: p.ads || 0 }); advance(n); return; }
     if ((p.ads || 0) >= REFILE_ADS) {
       // Out of refiles: the chief files the true report. The story still ends; the chapter gets no stamps.
-      p.assisted = true; p.misses++;
+      p.assisted = true; p.misses++; bumpStep(p, "sm", i); chiefStep(p, i);
       all.forEach(function (k) { p.picks["q" + k] = s.parts[k].answer; });
       p.locked = all; save(); track("case_closed", { story: ST.id, filings: p.filings, ads: p.ads || 0, assisted: true });
       toast("The chief has filed the report for you.");
@@ -528,11 +585,11 @@
   function hint(n) {
     var c = chap(n), p = C(n); if (p.done) return;
     var s = c.steps[p.step], i = p.step;
-    p.hints++; save(); track("hint", { chapter: n, step: i });
+    p.hints++; bumpStep(p, "sh", i); save(); track("hint", { chapter: n, step: i, type: s.type });
     if (s.type === "search") { var k = -1; s.spots.forEach(function (x, j) { if (k < 0 && x.gives && p.found.indexOf(x.gives) < 0) k = j; }); var b = $$("#scene" + i + " .spot")[k]; if (b) { b.classList.add("hinted"); b.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center", inline: "center" }); } return toast("The magnifier circles a clue."); }
     if (s.type === "interview") {
       if (p.caughtWho) return toast("The lie is broken. Read the confession, then continue.");
-      if (p.iNeedAd) { p.hints--; save(); return toast("Tap Try again first."); }
+      if (p.iNeedAd) { p.hints--; p.sh[i]--; save(); return toast("Tap Try again first."); }
       var lie = s.lie, pe = s.people.filter(function (x) { return x.who === lie.who; })[0], who = ST.people[lie.who];
       var askFor = pe.asks.filter(function (x) { return x.line.id === lie.line; })[0];
       var hidden = pe.lines.every(function (l) { return l.id !== lie.line; }) && p.asked.indexOf(lie.who + ":" + askFor.about) < 0;
@@ -570,7 +627,10 @@
     var c = chap(n), p = C(n);
     p.done = true; p.step = c.steps.length; p.t = Math.round((Date.now() - p.started) / 1000); p.solvedOn = today();
     p.stamps = p.assisted ? [false, false, false] : [p.misses === 0, p.t <= (ST.par || 360), p.hints === 0];
-    save(); track("chapter_solved", { chapter: n, time: p.t, misses: p.misses, hints: p.hints });
+    var onDay = p.solvedOn === c.date;
+    if (onDay && S.days.indexOf(c.date) < 0) S.days.push(c.date);
+    recNow();
+    save(); track("chapter_solved", { chapter: n, time: p.t, misses: p.misses, hints: p.hints, on_day: onDay, stamps: p.stamps.filter(Boolean).length, streak: streak(), assisted: !!p.assisted });
     renderSteps(n, false);
     setTimeout(function () { debrief(n); }, reduce ? 0 : 500);
   }
@@ -602,20 +662,30 @@
     var d = $("#debrief");
     var face = lie ? ST.people[lie.who] : c.steps[0].mastermind ? ST.people[c.steps[0].mastermind] : null;
     d.innerHTML = '<div class="debrief" role="document">' + (face ? '<img class="caught-face" src="' + img(face.caught, "sm") + '" alt="">' : "") + '<span class="solved">' + (c.steps[0].type === "report" ? "CASE CLOSED" : "CHAPTER SOLVED") + "</span><h2>" + (lie ? (p.assisted ? "The chief caught " : "You caught ") + esc(name.split(" ")[0]) : "Case closed") + "</h2>" +
-      '<p class="mono">' + esc(c.title) + " &middot; " + fmt(p.t) + " &middot; " + p.misses + (p.misses === 1 ? " miss" : " misses") + '</p><div class="badges">' + b + "</div>" +
+      '<p class="mono">' + esc(c.title) + " &middot; " + fmt(p.t) + " &middot; " + p.misses + (p.misses === 1 ? " miss" : " misses") + "</p>" +
+      (grid(n) ? '<p class="share-grid" aria-label="Your steps: green first try, yellow helped, red the chief">' + grid(n) + "</p>" : "") + '<div class="badges">' + b + "</div>" +
       (nxt ? '<div class="next-up"><span class="mono">' + esc(nxt.day) + ", chapter " + nxt.n + '</span><span class="t">' + esc(nxt.teaser) + "</span>" + (released(nxt) ? '<a class="btn red" href="#/ch/' + nxt.n + '" data-act="closedebrief">Play chapter ' + nxt.n + "</a>" : '<span>Unseals in <span class="countdown" data-cd="' + nxt.date + '" style="font-size:1.5rem">' + untilDate(nxt.date) + "</span></span>") + "</div>"
         : '<div class="next-up"><span class="t">' + esc(ST.next.text) + "</span></div>") +
       '<div class="btn-row"><button class="btn red" data-act="share" data-n="' + n + '">' + icon("share") + 'Share</button><button class="btn" data-act="remind">' + icon("bell") + 'Remind me</button></div><div class="btn-row"><a class="link" href="#/" data-act="closedebrief">Back to the case</a></div></div>';
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   }
+  // One square per step (R-5): green first try with no magnifier, yellow if it took a miss or a hint, red if the chief
+  // finished it. The hunch step is left out (right or wrong would hint at who planned it). Chapters started before
+  // per-step counts existed return "".
+  function grid(n) {
+    var c = chap(n), p = C(n); if (!p.g) return "";
+    var sm = p.sm || {}, sh = p.sh || {}, red = p.red || [];
+    return c.steps.map(function (s, i) { return s.type === "hunch" ? "" : red.indexOf(i) >= 0 ? "🟥" : (sm[i] || sh[i]) ? "🟨" : "🟩"; }).join("");
+  }
   function shareText(n) {
-    var c = chap(n), p = C(n), lie = lieOf(c);
+    var c = chap(n), p = C(n), lie = lieOf(c), g = grid(n), st = streak();
     var marks = CH.map(function (x) { var q = S.ch[x.n]; return q && q.done ? (q.stamps.filter(Boolean).length === 3 ? "■" : "▣") : released(x) ? "□" : "·"; }).join(" ");
     var stampTxt = p.stamps.map(function (on) { return on ? "★" : "☆"; }).join("");
-    var how = p.assisted ? (lie ? "The chief caught the liar" : "Case closed by the chief") : (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + ", " + p.misses + (p.misses === 1 ? " miss" : " misses");
+    var how = p.assisted ? (lie ? "The chief caught the liar" : "Case closed by the chief") : (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + (g ? "" : ", " + p.misses + (p.misses === 1 ? " miss" : " misses"));
     // Hunch tally only on the finale: earlier it would hint at who planned it.
     var hc = c.steps[0].mastermind ? hunchScore(c.steps[0].mastermind) : null;
-    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + how + (hc && hc.of ? "\nCalled it " + hc.right + " of " + hc.of + " days" : "") + "\n" + marks + "\nhttps://liarhunt.com/";
+    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (g ? g + "\n" : "") + how + (hc && hc.of ? "\nCalled it " + hc.right + " of " + hc.of + " days" : "") +
+      "\nWeek " + marks + (st >= 2 ? "\n" + st + " day streak" : "") + "\nhttps://liarhunt.com/?utm_source=share";
   }
   function share(n) {
     var t = shareText(n); track("share", { chapter: n });
@@ -700,12 +770,18 @@
   function resumeClock(n) { var p = n && S.ch[n]; if (p && p.pausedAt) { if (!p.done) p.started += Math.max(0, Date.now() - p.pausedAt); delete p.pausedAt; save(); } }
   document.addEventListener("visibilitychange", function () { if (document.hidden) pauseClock(); else resumeClock(routeN()); });
   addEventListener("pagehide", pauseClock);
+  // Re-render the home page once when a countdown reaches zero. Remembered per date here, not on the element,
+  // because renderToday() replaces the element (T-1: a late story made the page re-render every second).
+  var firedCd = {};
   setInterval(function () {
     $$("[data-cd]").forEach(function (el) {
       var d = el.getAttribute("data-cd"); el.textContent = untilDate(d);
-      if (d <= today() && !el.dataset.fired && !routeN()) { el.dataset.fired = "1"; renderToday(); }
+      if (d <= today() && !firedCd[d] && !routeN()) { firedCd[d] = 1; renderToday(); }
     });
   }, 1000);
+  // Script errors, without personal data, at most 3 a visit.
+  var errs = 0;
+  addEventListener("error", function (e) { if (errs++ < 3) track("error", { message: String(e.message || "").slice(0, 100), line: e.lineno || 0 }); });
   route();
-  track("case_week_open", { story: ST.id, day: today() });
+  track("case_week_open", { story: ST.id, day: today(), new_player: NEW_PLAYER, streak: streak(), stories_played: Object.keys(S.past).length + 1 });
 })();
