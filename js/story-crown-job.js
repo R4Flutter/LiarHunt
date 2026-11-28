@@ -65,6 +65,7 @@ window.LH_STORY = {
     {
       n: 1, date: "2026-11-28", day: "Saturday", title: "The Six-Minute Blind Spot",
       teaser: "The vault camera saw nothing. That's the problem.",
+      skill: { name: "Time window", tip: "Hold every time someone gives against the times in your evidence." },
       intro: "The vault camera recorded nothing strange, and the guard on the screens saw nothing. But the crown is gone. Start in Vault 3.",
       start: ["receipt", "archive"],
       steps: [
@@ -100,6 +101,7 @@ window.LH_STORY = {
     {
       n: 2, date: "2026-11-30", day: "Monday", title: "The Borrowed Card",
       teaser: "The vault door logged a card at 9:14. Its owner was on the tour.",
+      skill: { name: "Place and access", tip: "Check who could get where, and with what. Nobody can be in two places at once." },
       intro: "The vault door keeps its own log. It says Elena's card number opened Vault 3 at 9:14 PM, right inside the blind spot. Elena says she was leading the donor tour.",
       start: ["doorlog", "guide", "jade"],
       steps: [
@@ -133,6 +135,7 @@ window.LH_STORY = {
     {
       n: 3, date: "2026-12-01", day: "Tuesday", title: "The Duplicate",
       teaser: "Somebody printed a second card. Somebody collected it.",
+      skill: { name: "Two facts chained", tip: "Some lies only break when two facts are read together. Neither is enough alone." },
       intro: "The card office prints every staff card in the building. If a second card carries Elena's number, it came from here. The police lab has also sent its report on the crown's case.",
       start: ["chit", "polish"],
       steps: [
@@ -164,6 +167,7 @@ window.LH_STORY = {
     {
       n: 4, date: "2026-12-02", day: "Wednesday", title: "The Secret Exit",
       teaser: "Nobody saw the crown leave the vault. So how did it get out?",
+      skill: { name: "Elimination", tip: "List every way it could have happened, then rule each one out with a fact." },
       intro: "Ravi went in through the vault door at 9:14. Nobody saw him come back out: from 9:15 the donors filled the stairs outside, and none of them saw him or the crown. Look again at the vault footage from 9:18, the moment the live picture came back.",
       start: [],
       steps: [
@@ -196,6 +200,7 @@ window.LH_STORY = {
     {
       n: 5, date: "2026-12-03", day: "Thursday", title: "Crate 7",
       teaser: "A crate of silver lamps left at 9:45. Something else rode with them.",
+      skill: { name: "Sequence", tip: "Put the events in order, then ask what each moment allows." },
       intro: "The passage ends at the loading bay. One van left before the police arrived. Rebuild the hour that matters, then find the crown's ride out.",
       start: ["baycam", "shiplist"],
       steps: [
@@ -231,6 +236,7 @@ window.LH_STORY = {
     {
       n: 6, date: "2026-12-04", day: "Friday", title: "The Final Report",
       teaser: "Close the case.",
+      skill: { name: "Join the dots", tip: "Every answer joins at least two notes. Rule out each wrong option with a fact." },
       intro: "Everything you proved this week is in your notebook, with two records the police found overnight. Write the report. You'll only learn how many answers are right, never which ones.",
       start: ["recorder", "notice"],
       steps: [
@@ -239,8 +245,8 @@ window.LH_STORY = {
             { q: "Who planned the theft?", options: ["Ravi Shah", "Elena Voss", "Victor Hale", "Noah Reed"], answer: 2, clue: "f3" },
             { q: "Whose lie hid a broken rule, not the theft?", options: ["Noah Reed", "Elena Voss", "Victor Hale", "Ravi Shah"], answer: 0, clue: "f1" },
             { q: "How was the vault camera blind from 9:12 to 9:18?", options: ["Noah switched it off at his desk", "The power failed", "The director's login looped it while the cricket emptied the control room", "Ravi covered the lens"], answer: 2, clue: "recorder" },
-            { q: "How did Ravi know the old passage was there?", options: ["Elena showed him on the tour", "He found it while cleaning the vault", "Noah told him", "From the cellar plans Victor asked Maya for"], answer: 3, clue: "f4" },
-            { q: "What was in crate 7 when it left?", options: ["Only silver lamps", "The crown, on top of the lamps", "The crown alone", "The cellar plans"], answer: 1, clue: "f5" }
+            { q: "Which part of the theft could Ravi not have done on his own?", options: ["Open Vault 3", "Open the old passage", "Lay the crown in crate 7", "Get a copy of card 4471"], answer: 3, clue: "f3" },
+            { q: "Why did nobody stop the crown leaving the building?", options: ["The van left before the alarm rang", "Victor had signed crate 7 out as lamps, so nobody opened it", "Noah was away watching the cricket", "Ravi drove the van himself"], answer: 1, clue: "f5" }
           ],
           epilogue: "At 3:10 AM police stopped the Pune van at the Khalapur toll plaza. Crate 7 held the silver lamps and, on top, the Peacock Crown. Victor Hale and Ravi Shah were arrested before breakfast.",
           mastermind: "victor",

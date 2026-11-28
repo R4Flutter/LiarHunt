@@ -36,6 +36,9 @@ const lockNow = {};
 ST.chapters.forEach((c, ci) => {
   const W = `ch${c.n}`;
   if (c.n !== ci + 1) fail(W, `chapter number ${c.n} out of order`);
+  // Each day names the reasoning it trains (gameplay audit GP-2). Generic words only: it must not point at the liar.
+  if (!c.skill || !c.skill.name || !c.skill.tip) fail(W, "chapter has no skill { name, tip }");
+  else if (hasName(c.skill.name) || hasName(c.skill.tip)) fail(W, "the skill names a cast member");
   // drawer = start + found earlier in this chapter + findings of earlier chapters (js/caseweek.js evidenceFor)
   const drawer = new Set(c.start || []);
   (c.start || []).forEach((id) => { if (!isEv(id)) fail(W, `start item "${id}" doesn't exist`); });
@@ -162,6 +165,31 @@ if (args.includes("--lock")) {
     if (!sw.includes(`"${ST.art}logo-sm.webp"`)) fail(W, `sw.js CORE doesn't list ${ST.art}logo-sm.webp`);
     if (!html.includes(ST.title)) warn(W, `index.html <title>/og tags don't mention "${ST.title}"`);
   } else warn(W, `index.html doesn't load ${rel}: release wiring not checked (fine for a story that isn't live yet)`);
+  // The library (R-1): every story stays playable at /?case=<id> once the next one takes the home page.
+  const libFile = join(root, "js", "library.js");
+  if (!existsSync(libFile)) fail(W, "js/library.js is missing");
+  else {
+    const lctx = { window: {} }; vm.createContext(lctx); vm.runInContext(readFileSync(libFile, "utf8"), lctx, { filename: "js/library.js" });
+    const lib = lctx.window.LH_LIBRARY || [];
+    const ids = lib.map((e) => e.id);
+    if (new Set(ids).size !== ids.length) fail(W, "js/library.js lists a story twice");
+    if (ids.indexOf(ST.id) < 0) fail(W, `js/library.js has no entry for "${ST.id}": it would vanish when the next story ships`);
+    lib.forEach((e) => {
+      const L = `library ${e.id}`;
+      if (!e.file || !existsSync(join(root, e.file))) { fail(L, `story file ${e.file} is missing (keep old story files)`); return; }
+      const sctx = { window: {} }; vm.createContext(sctx); vm.runInContext(readFileSync(join(root, e.file), "utf8"), sctx, { filename: e.file });
+      const S2 = sctx.window.LH_STORY;
+      if (!S2 || S2.id !== e.id) fail(L, `${e.file} defines story "${S2 && S2.id}", not "${e.id}"`);
+      else if (S2.chapters.length !== e.chapters) fail(L, `says ${e.chapters} chapters, the story has ${S2.chapters.length}`);
+      if (!e.art || !existsSync(join(root, `${e.art}${e.thumb}-sm.webp`))) fail(L, `thumbnail ${e.art}${e.thumb}-sm.webp is missing`);
+      ["title", "tag", "ran", "hook"].forEach((k) => { if (!e[k]) fail(L, `entry has no ${k}`); });
+    });
+    if (html.includes(`src="${rel}"`)) {
+      const a = html.indexOf('src="js/library.js"'), b = html.indexOf('src="js/caseweek.js"');
+      if (a < 0 || a > b) fail(W, "index.html must load js/library.js before js/caseweek.js");
+      if (!sw.includes('"js/library.js"')) fail(W, "sw.js CORE doesn't list js/library.js");
+    }
+  }
   const ign = existsSync(join(root, ".assetsignore")) ? readFileSync(join(root, ".assetsignore"), "utf8") : "";
   if (!/^\/tools\/\*$/m.test(ign)) fail(W, ".assetsignore no longer keeps tools/ (story fixtures, admin desk) off the live site");
 }

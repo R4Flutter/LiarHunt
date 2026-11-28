@@ -9,7 +9,20 @@
 (function () {
   "use strict";
 
-  var ST = window.LH_STORY;
+  // The library (R-1): ?case=<id> plays a past story from js/library.js. Its file loads first, then the page boots
+  // with that story; window.LH_STORY goes back to this week's story. A bad id or a failed load plays this week.
+  var CUR = window.LH_STORY;
+  var wantCase = new URLSearchParams(location.search).get("case");
+  var shelfEntry = wantCase && wantCase !== CUR.id ? (window.LH_LIBRARY || []).filter(function (e) { return e.id === wantCase; })[0] : null;
+  if (!shelfEntry) return boot(CUR);
+  var tag = document.createElement("script");
+  tag.src = shelfEntry.file;
+  tag.onload = function () { var past = window.LH_STORY; window.LH_STORY = CUR; boot(past && past.id === wantCase ? past : CUR); };
+  tag.onerror = function () { boot(CUR); };
+  document.head.appendChild(tag);
+
+  function boot(ST) {
+  var LIB = ST !== CUR;   // playing a past story: progress goes to S.past[id], no streak, no reminders
   var ART = ST.art;
   var CW_KEY = "liarhunt:caseweek:v1";
   var app = document.getElementById("app");
@@ -47,6 +60,7 @@
   var LOCAL = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|test)$/.test(location.hostname);
   var DEV = LOCAL && qs.get("dev") === "1" && /^\d{4}-\d{2}-\d{2}$/.test(qs.get("date") || "") ? qs.get("date") : null;
   function today() { return DEV || iso(new Date()); }
+  var HOME_URL = DEV ? "?dev=1&amp;date=" + DEV : "./";   // "this week's case", keeping a test date on this computer
   function nowFor(dateISO) { var d = new Date(); if (DEV) { var p = DEV.split("-"); d.setFullYear(+p[0], +p[1] - 1, +p[2]); } return d; }
   function untilDate(dateISO) {
     var p = dateISO.split("-"), t = new Date(+p[0], +p[1] - 1, +p[2], 0, 0, 0), n = nowFor();
@@ -61,26 +75,38 @@
   // S.ch and S.hunches always hold the current story. Older stories move to S.past[id] (R-3), never wiped.
   // S.cal: every chapter date this player's stories had; S.days: the dates they solved that day's chapter on the day.
   // S.rec[id]: a summary per story for "Your record", written while that story is current.
-  function fresh() { return { v: 1, story: ST.id, ch: {}, hunches: {}, best: 0, seen: {}, past: {}, cal: [], days: [], rec: {} }; }
-  var NEW_PLAYER = false;
+  // In the library (LIB) S.ch and S.hunches point at S.past[ST.id] for the page's lifetime; HOME keeps this week's
+  // story, and save() writes it back in its place, so the saved shape never changes.
+  function fresh() { return { v: 1, story: CUR.id, ch: {}, hunches: {}, best: 0, seen: {}, past: {}, cal: [], days: [], rec: {} }; }
+  var NEW_PLAYER = false, HOME = null;
   var S = (function () {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(CW_KEY)); } catch (e) { /* private mode */ }
     if (!s || s.v !== 1) { s = fresh(); NEW_PLAYER = true; }
     s.ch = s.ch || {}; s.hunches = s.hunches || {}; s.past = s.past || {}; s.cal = s.cal || []; s.days = s.days || []; s.rec = s.rec || {};
-    if (s.story !== ST.id) {
+    if (s.story !== CUR.id) {
       if (s.story && (Object.keys(s.ch).length || Object.keys(s.hunches).length)) s.past[s.story] = { ch: s.ch, hunches: s.hunches };
-      var back = s.past[ST.id]; delete s.past[ST.id];
-      s.story = ST.id; s.ch = back ? back.ch : {}; s.hunches = back ? back.hunches : {};
+      var back = s.past[CUR.id]; delete s.past[CUR.id];
+      s.story = CUR.id; s.ch = back ? back.ch : {}; s.hunches = back ? back.hunches : {};
     }
-    CH.forEach(function (c) {
+    // Only this week's story feeds the streak calendar.
+    CUR.chapters.forEach(function (c) {
       if (s.cal.indexOf(c.date) < 0) s.cal.push(c.date);
       var p = s.ch[c.n]; if (p && p.done && p.solvedOn === c.date && s.days.indexOf(c.date) < 0) s.days.push(c.date);
     });
     s.cal.sort();
+    if (LIB) {
+      var shelf = s.past[ST.id] || (s.past[ST.id] = { ch: {}, hunches: {} });
+      shelf.ch = shelf.ch || {}; shelf.hunches = shelf.hunches || {};
+      HOME = { ch: s.ch, hunches: s.hunches };
+      s.ch = shelf.ch; s.hunches = shelf.hunches;
+    }
     return s;
   })();
-  function save() { try { localStorage.setItem(CW_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: play continues in memory */ } }
+  function save() {
+    var out = LIB ? Object.assign({}, S, { ch: HOME.ch, hunches: HOME.hunches }) : S;
+    try { localStorage.setItem(CW_KEY, JSON.stringify(out)); } catch (e) { /* storage blocked: play continues in memory */ }
+  }
   function C(n) { return S.ch[n] || (S.ch[n] = { step: 0, found: [], asked: [], tried: [], misses: 0, hints: 0, started: 0, done: false, blanks: {}, tl: [], locked: [], picks: {} }); }
 
   function chap(n) { return CH[n - 1]; }
@@ -138,7 +164,8 @@
     var cur = current(), first = CH[0], last = CH[CH.length - 1];
     var lastDone = S.ch[last.n] && S.ch[last.n].done;
     var card;
-    if (!cur) {
+    if (LIB) card = libCard();
+    else if (!cur) {
       card = '<div class="meta"><span>' + esc(first.day) + "</span><span>Chapter 1 of " + CH.length + "</span></div>" +
         "<h2>" + esc(first.title) + '</h2><p class="prev">' + esc(first.teaser) + "</p>" +
         '<div class="row"><span>Unseals in</span><span class="countdown" data-cd="' + first.date + '">' + untilDate(first.date) + "</span></div>" +
@@ -178,14 +205,42 @@
       '<main id="main" class="view">' +
       '<section class="hero" aria-labelledby="story-title" data-torch><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture><span class="torch" aria-hidden="true"></span>' +
       '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join("") + '</h1>' +
-      '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>One chapter a day. Find the liar, prove it, close the case.</b></p>" +
+      '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>" + (LIB ? "A past case. Play it at your own pace; it doesn&rsquo;t touch your streak." : "One chapter a day. Find the liar, prove it, close the case.") + "</b></p>" +
       '<div class="today-card">' + card + "</div></div></section>" + tape() +
-      '<div class="wrap">' + weekStrip() + record() + lineup() + notebook() + howTo() + "</div>" +
+      '<div class="wrap">' + weekStrip() + (LIB ? "" : shelf()) + record() + lineup() + notebook() + howTo() + "</div>" +
       '<footer class="foot"><div class="wrap foot-in"><p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>' +
-      '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span><a href="how-to-play.html">How to play</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
+      '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span>' + (LIB ? '<a href="' + HOME_URL + '">This week&rsquo;s case</a> &middot; ' : "") + '<a href="how-to-play.html">How to play</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
       "</main>";
     app.innerHTML = html;
-    document.title = "LiarHunt: " + ST.title + ", a detective game in daily chapters";
+    document.title = "LiarHunt: " + ST.title + (LIB ? ", a past case" : ", a detective game in daily chapters");
+  }
+
+  /* ---------- the library (R-1, UX-1) ---------- */
+  // A past story's card: start at chapter 1, or carry on from the first chapter not solved yet.
+  function libCard() {
+    var todo = CH.filter(function (c) { return released(c) && !(S.ch[c.n] && S.ch[c.n].done); });
+    var solved = CH.filter(function (c) { return S.ch[c.n] && S.ch[c.n].done; }).length;
+    var back = '<p class="aside">Past cases don&rsquo;t count toward your streak. <a class="link" href="' + HOME_URL + '">Back to this week&rsquo;s case</a></p>';
+    if (!todo.length) {
+      return '<div class="meta"><span>Past case</span><span>' + solved + " of " + CH.length + " solved</span></div><h2>Case closed</h2><p class=\"prev\">" + esc(CH[CH.length - 1].steps[0].epilogue || "") + "</p>" +
+        '<div class="row"><a class="btn red" href="' + HOME_URL + '">This week&rsquo;s case <span class="arr">&rarr;</span></a><a class="btn" href="#/ch/' + CH.length + '">Read the final report</a></div>';
+    }
+    var lead = todo[0], lp = S.ch[lead.n], fresh1 = !solved && !(lp && lp.started);
+    return '<div class="meta"><span class="open-dot">' + (fresh1 ? "Start here" : "Carry on") + "</span><span>Past case</span><span>Chapter " + lead.n + " of " + CH.length + "</span></div>" +
+      "<h2>" + esc(lead.title) + '</h2><p class="prev">' + esc(lead.intro) + "</p>" +
+      '<div class="row"><a class="btn red" href="#/ch/' + lead.n + '">' + (lp && lp.started ? "Continue chapter " : "Open chapter ") + lead.n + ' <span class="arr">&rarr;</span></a><span class="hint">' + esc(blurb(lead)) + "</span></div>" + back;
+  }
+  // "Past cases" on this week's home page: every story in js/library.js except the one running now.
+  function shelf() {
+    var list = (window.LH_LIBRARY || []).filter(function (e) { return e.id !== CUR.id; });
+    if (!list.length) return "";
+    var cards = list.map(function (e) {
+      var mine = (S.past[e.id] && S.past[e.id].ch) || {}, done = Object.keys(mine).filter(function (k) { return mine[k].done; }).length;
+      var started = Object.keys(mine).some(function (k) { return mine[k].started; });
+      var state = done >= e.chapters ? "Case closed" : done ? done + " of " + e.chapters + " solved" : started ? "In progress" : e.chapters + " chapters";
+      return '<a class="past" href="?' + (DEV ? "dev=1&amp;date=" + DEV + "&amp;" : "") + "case=" + encodeURIComponent(e.id) + '#/"><img src="' + esc(e.art + e.thumb) + '-sm.webp" alt="" loading="lazy"><span class="past-in"><span class="mono">' + esc(e.tag + " · " + e.ran) + "</span><b>" + esc(e.title) + "</b><span>" + esc(e.hook) + '</span><span class="past-state">' + esc(state) + (done >= e.chapters ? "" : " &rarr;") + "</span></span></a>";
+    }).join("");
+    return '<section class="sec" aria-labelledby="lib"><div class="sec-h"><h2 id="lib">Past cases</h2><p>Every earlier story, open from chapter 1. Play at your own pace; they don&rsquo;t touch your streak.</p></div><div class="shelf">' + cards + "</div></section>";
   }
 
   // Evidence tape under the cover: the case's vital signs, scrolling. Decorative; the same facts are on the page.
@@ -222,11 +277,11 @@
       var p = S.ch[c.n], rel = released(c), done = p && p.done;
       var cls = done ? "done" : rel ? "open" : "sealed", th = rel ? thumbOf(c) : "";
       var inner = (th ? '<img class="art" src="' + img(th, "sm") + '" alt="" loading="lazy">' : "") + '<span class="d">' + esc(dayLabel(c.date)) + '</span><span class="n">' + c.n + '</span><span class="t">' + (rel ? esc(c.title) : icon("lock", "lock") + " Sealed") + "</span>" +
-        '<span class="s">' + (done ? "Solved in " + fmt(p.t) + " &middot; " + p.stamps.filter(Boolean).length + "/3" : rel ? (p && p.started ? "In progress" : cur && cur.n === c.n ? "Open now" : "Catch up") : "Unseals " + esc(dayLabel(c.date))) + "</span>";
-      if (cls === "open" && !(cur && cur.n === c.n)) cls = "open catch";
+        '<span class="s">' + (done ? "Solved in " + fmt(p.t) + " &middot; " + p.stamps.filter(Boolean).length + "/3" : rel ? (p && p.started ? "In progress" : LIB ? "Open" : cur && cur.n === c.n ? "Open now" : "Catch up") : "Unseals " + esc(dayLabel(c.date))) + "</span>";
+      if (cls === "open" && !LIB && !(cur && cur.n === c.n)) cls = "open catch";
       return rel ? '<a class="day ' + cls + '" href="#/ch/' + c.n + '">' + inner + "</a>" : '<div class="day sealed">' + inner + "</div>";
     }).join("");
-    return '<section class="sec" aria-labelledby="wk"><div class="sec-h"><h2 id="wk">This week</h2><p>One crime, ' + CH.length + " chapters. Each one unseals at midnight on your own clock.</p></div>" +
+    return '<section class="sec" aria-labelledby="wk"><div class="sec-h"><h2 id="wk">' + (LIB ? "The chapters" : "This week") + "</h2><p>One crime, " + CH.length + (LIB ? " chapters. Play them in order; each one builds on the last." : " chapters. Each one unseals at midnight on your own clock.") + "</p></div>" +
       '<div class="week">' + tiles + "</div></section>";
   }
 
@@ -302,19 +357,19 @@
     var c = chap(n);
     if (!c || !released(c)) { location.hash = "#/"; return; }
     var p = C(n);
-    if (!p.started) { p.started = p.stepAt = Date.now(); p.sm = {}; p.sh = {}; p.g = 1; save(); track("chapter_start", { chapter: n, story: ST.id, mode: c.date === today() ? "today" : "catchup", new_player: NEW_PLAYER }); }
+    if (!p.started) { p.started = p.stepAt = Date.now(); p.sm = {}; p.sh = {}; p.g = 1; save(); track("chapter_start", { chapter: n, story: ST.id, mode: LIB ? "library" : c.date === today() ? "today" : "catchup", new_player: NEW_PLAYER }); }
     resumeClock(n);
     var splashImg = c.steps[0].img || ST.cover.wide;
     var briefing = "";
     if (n > 1) {
       var unearned = []; for (var k = 1; k < n; k++) if (!(S.ch[k] && S.ch[k].done)) unearned.push(k);
-      if (unearned.length) briefing = '<div class="caption"><span class="tag">Case so far</span>You joined mid-week, so here&rsquo;s the briefing. Earlier findings are in your evidence. ' + esc(ST.findings[findingOf(chap(n - 1))]) + "</div>";
+      if (unearned.length) briefing = '<div class="caption"><span class="tag">Case so far</span>' + (LIB ? "You skipped ahead, so here&rsquo;s the briefing." : "You joined mid-week, so here&rsquo;s the briefing.") + ' Earlier findings are in your evidence. ' + esc(ST.findings[findingOf(chap(n - 1))]) + "</div>";
     }
     var dots = c.steps.map(function (s, i) { return '<i class="' + (i < p.step || p.done ? "done" : i === p.step ? "now" : "") + '"></i>'; }).join("");
     app.innerHTML =
       '<header class="bar"><div class="wrap ch-bar"><a class="back" href="#/">' + icon("back") + 'Case</a><span class="mono">Ch. ' + n + " of " + CH.length + '</span><span class="steps-dots" aria-hidden="true">' + dots + '</span><span class="clock" id="clock" aria-label="Time on this chapter"></span>' +
       '<button class="iconbtn" data-act="hint" title="Magnifier: a hint for this step" aria-label="Use the magnifier for a hint">' + icon("lens") + "</button></div></header>" +
-      '<main id="main" class="view"><section class="splash"><img src="' + img(splashImg, "sm") + '" alt=""><div class="wrap splash-in"><span class="chno">' + esc(c.day) + " &middot; Chapter " + n + "</span><h1>" + esc(c.title) + '</h1><p class="caption">' + esc(c.intro) + "</p>" + briefing + "</div></section>" +
+      '<main id="main" class="view"><section class="splash"><img src="' + img(splashImg, "sm") + '" alt=""><div class="wrap splash-in"><span class="chno">' + esc(c.day) + " &middot; Chapter " + n + "</span><h1>" + esc(c.title) + '</h1><p class="caption">' + esc(c.intro) + "</p>" + skillTag(c) + briefing + "</div></section>" +
       '<div class="wrap stage" id="stage"></div></main>' +
       '<button class="drawer-btn" data-act="drawer" id="drawerBtn">' + icon("folder") + 'Evidence <span class="count" id="evCount">' + evidenceFor(n).length + "</span></button>";
     renderSteps(n, false);
@@ -322,6 +377,9 @@
     clockTimer = setInterval(function () { var el = $("#clock"); if (!el) return clearInterval(clockTimer); var t = p.done ? p.t : (Date.now() - p.started) / 1000; el.textContent = fmt(t); }, 1000);
     document.title = "Chapter " + n + ": " + c.title + " | LiarHunt";
   }
+
+  // GP-2: every day trains one named kind of reasoning, so players can tell they're getting better at it.
+  function skillTag(c) { return c.skill ? '<p class="skill"><span class="tag">Today&rsquo;s skill</span><b>' + esc(c.skill.name) + ".</b> " + esc(c.skill.tip) + "</p>" : ""; }
 
   function renderSteps(n, scrollToNew) {
     var c = chap(n), p = C(n), stage = $("#stage");
@@ -486,7 +544,7 @@
       '<div class="caption"><span class="tag">03:10 AM, Khalapur toll plaza</span>' + esc(s.epilogue) + "</div>" +
       '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
       (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
-      (ST.next.date > today() ? '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p>" : '<p class="caption">The next case is on its way. Check back soon.</p>') + "</div></article>";
+      (LIB ? '<p class="caption">That was a past case. <a class="link" href="' + HOME_URL + '">Play this week&rsquo;s case</a></p>' : ST.next.date > today() ? '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p>" : '<p class="caption">The next case is on its way. Check back soon.</p>') + "</div></article>";
   }
 
   /* ---------- step actions ---------- */
@@ -530,6 +588,9 @@
     look.innerHTML = '<span class="counter">' + got + " of " + need + " clues found</span><b>" + esc(x.label) + '</b><p class="status' + (x.gives ? " good" : "") + '">' + esc(x.text) + "</p>";
     save();
     // Only the tap that finds the last clue moves on; extra taps during the pause must not skip later steps.
+    // GP-6: a search finished only after tapping every spot was a sweep, not a search. Its share square turns yellow
+    // (no stamp is lost: dud taps stay free).
+    if (got === need && isNew && s.spots.every(function (z, q) { return z.gives || p.seen.indexOf(i + ":" + q) >= 0; })) { p.br = p.br || {}; p.br[i] = 1; save(); }
     if (got === need && isNew) { setTimeout(function () { if (C(n).step === +i) advance(n); }, reduce ? 0 : 900); }
   }
 
@@ -708,7 +769,7 @@
     p.done = true; p.step = c.steps.length; p.t = Math.round((Date.now() - p.started) / 1000); p.solvedOn = today();
     p.stamps = p.assisted ? [false, false, false] : [p.misses === 0, p.t <= (ST.par || 360), p.hints === 0];
     var onDay = p.solvedOn === c.date;
-    if (onDay && S.days.indexOf(c.date) < 0) S.days.push(c.date);
+    if (onDay && !LIB && S.days.indexOf(c.date) < 0) S.days.push(c.date);
     recNow();
     save(); track("chapter_solved", { chapter: n, time: p.t, misses: p.misses, hints: p.hints, on_day: onDay, stamps: p.stamps.filter(Boolean).length, streak: streak(), assisted: !!p.assisted });
     renderSteps(n, false);
@@ -743,10 +804,12 @@
     var face = lie ? ST.people[lie.who] : c.steps[0].mastermind ? ST.people[c.steps[0].mastermind] : null;
     d.innerHTML = '<div class="debrief" role="document">' + (face ? '<img class="caught-face" src="' + img(face.caught, "sm") + '" alt="">' : "") + '<span class="solved">' + (c.steps[0].type === "report" ? "CASE CLOSED" : "CHAPTER SOLVED") + "</span><h2>" + (lie ? (p.assisted ? "The chief caught " : "You caught ") + esc(name.split(" ")[0]) : "Case closed") + "</h2>" +
       '<p class="mono">' + esc(c.title) + " &middot; " + fmt(p.t) + " &middot; " + p.misses + (p.misses === 1 ? " miss" : " misses") + "</p>" +
+      (c.skill ? '<p class="skill-done">Skill practised: <b>' + esc(c.skill.name) + "</b></p>" : "") +
       (grid(n) ? '<p class="share-grid" aria-label="Your steps: green first try, yellow helped, red the chief">' + grid(n) + "</p>" : "") + '<div class="badges">' + b + "</div>" +
       (nxt ? '<div class="next-up"><span class="mono">' + esc(nxt.day) + ", chapter " + nxt.n + '</span><span class="t">' + esc(nxt.teaser) + "</span>" + (released(nxt) ? '<a class="btn red" href="#/ch/' + nxt.n + '" data-act="closedebrief">Play chapter ' + nxt.n + "</a>" : '<span>Unseals in <span class="countdown" data-cd="' + nxt.date + '" style="font-size:1.5rem">' + untilDate(nxt.date) + "</span></span>") + "</div>"
+        : LIB ? '<div class="next-up"><span class="t">That was the last chapter of this past case.</span><a class="btn red" href="' + HOME_URL + '">This week&rsquo;s case</a></div>'
         : '<div class="next-up"><span class="t">' + esc(ST.next.text) + "</span></div>") +
-      '<div class="btn-row"><button class="btn red" data-act="share" data-n="' + n + '">' + icon("share") + 'Share</button><button class="btn" data-act="remind">' + icon("bell") + 'Remind me</button></div><div class="btn-row"><a class="link" href="#/" data-act="closedebrief">Back to the case</a></div></div>';
+      '<div class="btn-row"><button class="btn red" data-act="share" data-n="' + n + '">' + icon("share") + 'Share</button>' + (LIB ? "" : '<button class="btn" data-act="remind">' + icon("bell") + "Remind me</button>") + '</div><div class="btn-row"><a class="link" href="#/" data-act="closedebrief">Back to the case</a></div></div>';
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   }
   // One square per step (R-5): green first try with no magnifier, yellow if it took a miss or a hint, red if the chief
@@ -754,8 +817,8 @@
   // per-step counts existed return "".
   function grid(n) {
     var c = chap(n), p = C(n); if (!p.g) return "";
-    var sm = p.sm || {}, sh = p.sh || {}, red = p.red || [];
-    return c.steps.map(function (s, i) { return s.type === "hunch" ? "" : red.indexOf(i) >= 0 ? "🟥" : (sm[i] || sh[i]) ? "🟨" : "🟩"; }).join("");
+    var sm = p.sm || {}, sh = p.sh || {}, br = p.br || {}, red = p.red || [];
+    return c.steps.map(function (s, i) { return s.type === "hunch" ? "" : red.indexOf(i) >= 0 ? "🟥" : (sm[i] || sh[i] || br[i]) ? "🟨" : "🟩"; }).join("");
   }
   function shareText(n) {
     var c = chap(n), p = C(n), lie = lieOf(c), g = grid(n), st = streak();
@@ -765,7 +828,7 @@
     // Hunch tally only on the finale: earlier it would hint at who planned it.
     var hc = c.steps[0].mastermind ? hunchScore(c.steps[0].mastermind) : null;
     return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (g ? g + "\n" : "") + how + (hc && hc.of ? "\nCalled it " + hc.right + " of " + hc.of + " days" : "") +
-      "\nWeek " + marks + (st >= 2 ? "\n" + st + " day streak" : "") + "\nhttps://liarhunt.com/?utm_source=share";
+      "\nWeek " + marks + (st >= 2 ? "\n" + st + " day streak" : "") + "\nhttps://liarhunt.com/?" + (LIB ? "case=" + encodeURIComponent(ST.id) + "&" : "") + "utm_source=share";
   }
   function share(n) {
     var t = shareText(n); track("share", { chapter: n });
@@ -885,5 +948,6 @@
   var errs = 0;
   addEventListener("error", function (e) { if (errs++ < 3) track("error", { message: String(e.message || "").slice(0, 100), line: e.lineno || 0 }); });
   route();
-  track("case_week_open", { story: ST.id, day: today(), new_player: NEW_PLAYER, streak: streak(), stories_played: Object.keys(S.past).length + 1 });
+  track("case_week_open", { story: ST.id, day: today(), new_player: NEW_PLAYER, streak: streak(), stories_played: Object.keys(S.past).length + (LIB ? 0 : 1), library: LIB });
+  }
 })();

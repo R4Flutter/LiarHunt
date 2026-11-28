@@ -1,0 +1,11 @@
+/*
+  LIARHUNT, Case Week library (retention audit R-1, UX-1). Every story ever run, so a past story stays playable
+  from chapter 1 after the next one takes over the home page. Played at  /?case=<id>  (no streak credit).
+  When a new story ships: keep the old story file and its art folder, and add the new story here too.
+  tools/check-caseweek.mjs checks each entry: the file exists, its id matches, and its thumbnail is there.
+*/
+window.LH_LIBRARY = [
+  { id: "crown-job", file: "js/story-crown-job.js", title: "The Crown Job", tag: "File 48", place: "Sagar Heritage Museum, Mumbai",
+    art: "assets/story/crown-job/", thumb: "cover-wide", chapters: 6, ran: "28 Nov to 4 Dec 2026",
+    hook: "The vault alarm rang at 9:30 PM. The Peacock Crown was gone from Vault 3." }
+];
