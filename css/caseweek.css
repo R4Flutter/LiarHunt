@@ -123,8 +123,10 @@ p { margin: 0; }
   .hero { display: block; min-height: 0; --mx: 50%; --my: 64%; }
   .hero picture { position: relative; display: block; height: 32svh; min-height: 230px; overflow: hidden; }
   .hero picture img { object-position: 50% 100%; transform-origin: 50% 80%; }
+  /* fade the frame itself into the page: no hairline where the picture ends */
+  .hero picture { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 99%); mask-image: linear-gradient(180deg, #000 55%, transparent 99%); }
   .hero picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, oklch(0.17 0.035 262 / 0.5) 0%, transparent 22%, transparent 58%, var(--night) 100%); }
-  .torch { bottom: auto; height: max(32svh, 230px); }
+  .torch { bottom: auto; height: max(32svh, 230px); -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 99%); mask-image: linear-gradient(180deg, #000 55%, transparent 99%); }
   .hero .today-card { margin-top: 26px; padding: 16px 16px 18px; gap: 10px; }
   .hero::before, .hero::after { display: none; }
   .hero .hero-in { margin-top: -64px; padding-block: 0 56px; gap: 14px; }
