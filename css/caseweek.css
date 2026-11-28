@@ -288,6 +288,15 @@ a.day:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 oklch(0 0 0
 .how { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); counter-reset: how; }
 .how li { list-style: none; counter-increment: how; }
 .how li::before { content: counter(how); display: block; font-family: var(--display); font-weight: 900; font-size: 2.6rem; line-height: 1; color: var(--red); margin-bottom: 6px; }
+/* About + FAQ (index.html #about): hidden where it sits for crawlers, shown once js/caseweek.js moves it into the home page. */
+#app > .about { display: none; }
+.about > p { color: oklch(0.88 0.01 262); max-width: 68ch; text-wrap: pretty; }
+.about h3 { font-family: var(--body); font-weight: 700; font-size: 1.1rem; margin-top: 6px; }
+.about details { border-top: 1px solid oklch(1 0 0 / 0.14); padding-block: 12px; max-width: 68ch; }
+.about details:last-of-type { border-bottom: 1px solid oklch(1 0 0 / 0.14); }
+.about summary { cursor: pointer; font-weight: 700; color: var(--paper); }
+.about details p { margin-top: 8px; color: oklch(0.88 0.01 262); text-wrap: pretty; }
+.about a { color: var(--paper); text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .how { margin: 0; padding: 0; }
 footer.foot { margin-top: clamp(64px, 10vw, 120px); border-top: var(--edge) solid var(--ink); background: oklch(0.14 0.032 262); padding-block: clamp(40px, 7vw, 72px) calc(36px + env(safe-area-inset-bottom, 0px)); color: var(--mist); font-size: 0.9rem; }
 .foot-in { display: grid; gap: 28px; }

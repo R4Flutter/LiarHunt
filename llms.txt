@@ -1,0 +1,23 @@
+# LiarHunt
+
+> LiarHunt is a free detective game played in the web browser at https://liarhunt.com/. Each week brings one crime told in six chapters, one a day from Monday to Saturday. Players search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. It works on phones, tablets and computers, with nothing to download and no account.
+
+## Facts
+
+- Price: free.
+- Platform: any modern web browser (mobile and desktop). No app, no download, no sign-up.
+- Format: one story a week, six chapters. A new chapter unseals at midnight on the player's own clock, Monday to Saturday. Each chapter takes about six minutes.
+- Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
+- Missed days: every unsealed chapter stays open. Earlier stories move to "Past cases" on the home page.
+- Progress is saved in the player's browser on that device.
+- The older LiarHunt (daily three-suspect cases, Rush mode, rooms with friends) is still playable at https://liarhunt.com/classic.html.
+
+## Pages
+
+- [Play this week's case](https://liarhunt.com/): the game's home page.
+- [How to play](https://liarhunt.com/how-to-play.html): rules, stamps, streaks, tips and FAQ.
+- [Privacy](https://liarhunt.com/privacy.html): what is stored and what is counted.
+
+## Links
+
+- Instagram: https://www.instagram.com/liarhuntgame/

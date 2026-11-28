@@ -26,6 +26,9 @@
   var ART = ST.art;
   var CW_KEY = "liarhunt:caseweek:v1";
   var app = document.getElementById("app");
+  // The page title and the About + FAQ block come from index.html, written for search and AI answer engines that don't run JavaScript.
+  // The home view keeps that title and shows the block above the footer (it stays hidden until it is moved there, see caseweek.css).
+  var HOME_TITLE = document.title, aboutEl = document.getElementById("about"), ABOUT = aboutEl ? aboutEl.outerHTML : "";
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- icons (Phosphor, regular) ---------- */
@@ -207,12 +210,12 @@
       '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join("") + '</h1>' +
       '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>" + (LIB ? "A past case. Play it at your own pace; it doesn&rsquo;t touch your streak." : "One chapter a day. Find the liar, prove it, close the case.") + "</b></p>" +
       '<div class="today-card">' + card + "</div></div></section>" + tape() +
-      '<div class="wrap">' + weekStrip() + (LIB ? "" : shelf()) + record() + lineup() + notebook() + howTo() + "</div>" +
+      '<div class="wrap">' + weekStrip() + (LIB ? "" : shelf()) + record() + lineup() + notebook() + howTo() + ABOUT + "</div>" +
       '<footer class="foot"><div class="wrap foot-in"><p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>' +
       '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span>' + (LIB ? '<a href="' + HOME_URL + '">This week&rsquo;s case</a> &middot; ' : "") + '<a href="how-to-play.html">How to play</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
       "</main>";
     app.innerHTML = html;
-    document.title = "LiarHunt: " + ST.title + (LIB ? ", a past case" : ", a detective game in daily chapters");
+    document.title = LIB ? "LiarHunt: " + ST.title + ", a past case" : HOME_TITLE;
   }
 
   /* ---------- the library (R-1, UX-1) ---------- */
