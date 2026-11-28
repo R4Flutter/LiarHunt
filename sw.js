@@ -1,10 +1,10 @@
 /* LIARHUNT — service worker: lets the game play offline in the browser.
    Pages, scripts and styles: network first, so a new version shows up straight away.
    Fonts, sounds and images: cache first, they never change. Other sites are left alone. */
-var CACHE = "wl-v21";
+var CACHE = "wl-v22";
 var CORE = [
-  "./", "index.html", "css/caseweek.css", "js/config.js", "js/story-crown-job.js", "js/library.js", "js/caseweek.js",
-  "assets/favicon.svg", "assets/icon-192.png", "assets/story/crown-job/logo-sm.webp",
+  "./", "index.html", "css/caseweek.css", "js/config.js", "js/story-last-call.js", "js/library.js", "js/caseweek.js",
+  "assets/favicon.svg", "assets/icon-192.png", "assets/story/last-call/logo-sm.webp",
   "assets/fonts/big-shoulders-display-latin-900-normal.woff2", "assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2"
 ];
 

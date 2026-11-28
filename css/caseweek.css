@@ -103,11 +103,11 @@ p { margin: 0; }
 @keyframes view-in { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } }
 
 /* ---------- TODAY: hero ---------- */
-.hero { position: relative; min-height: min(90svh, 880px); transition: --mx 700ms var(--ease), --my 700ms var(--ease); display: grid; align-items: end; overflow: hidden; border-bottom: var(--edge) solid var(--ink); isolation: isolate; }
+.hero { --mx: var(--fx, 63%); --my: var(--fy, 54%); position: relative; min-height: min(90svh, 880px); transition: --mx 700ms var(--ease), --my 700ms var(--ease); display: grid; align-items: end; overflow: hidden; border-bottom: var(--edge) solid var(--ink); isolation: isolate; }
 .hero picture, .hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero picture img { object-fit: cover; object-position: 60% 40%; transform-origin: 62% 52%; animation: push 22s var(--ease-io) both; }
 @keyframes push { from { transform: scale(1.08); } to { transform: scale(1); } }
-/* The room is dark except where the torch points: at the crown, or wherever the mouse is. */
+/* The room is dark except where the torch points: at the story's cover.focus (default: the crown), or wherever the mouse is. */
 .torch { position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(circle at var(--mx) var(--my), transparent 0, transparent 9%, oklch(0.12 0.03 262 / 0.42) 24%, oklch(0.12 0.03 262 / 0.7) 48%); }
 .hero.lit .torch { background: radial-gradient(circle at var(--mx) var(--my), oklch(1 0 0 / 0.06) 0, transparent 10%, oklch(0.12 0.03 262 / 0.5) 22%, oklch(0.12 0.03 262 / 0.76) 44%); }
@@ -120,7 +120,7 @@ p { margin: 0; }
               linear-gradient(90deg, oklch(0.14 0.035 262 / 0.9) 0%, oklch(0.14 0.035 262 / 0.62) 34%, transparent 60%); }
 /* Phones: a poster. The art sits on top as its own frame (the case and the empty cushion in view), the title cuts into its bottom edge. */
 @media (max-width: 700px) {
-  .hero { display: block; min-height: 0; --mx: 50%; --my: 64%; }
+  .hero { display: block; min-height: 0; --mx: var(--fxt, 50%); --my: var(--fyt, 64%); }
   .hero picture { position: relative; display: block; height: 32svh; min-height: 230px; overflow: hidden; }
   .hero picture img { object-position: 50% 100%; transform-origin: 50% 80%; }
   /* fade the frame itself into the page: no hairline where the picture ends */

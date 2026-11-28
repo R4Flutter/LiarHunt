@@ -155,6 +155,13 @@
       '<div class="streak" title="Chapters solved on their own day, in a row. Sundays and one missed chapter a week don\'t break it.">' + (s ? '<span class="tally" aria-hidden="true">' + tally + "</span>" + s + " <small>day streak</small>" : "<small>No streak yet</small>") + "</div>" +
       "</div></header>";
   }
+  // Where the cover's torch rests: ST.cover.focus = { wide: [x%, y%], tall: [x%, y%] } (the tall pair is for phones).
+  function torchAt() {
+    var f = ST.cover && ST.cover.focus, v = [];
+    if (f && f.wide) v.push("--fx:" + f.wide[0] + "%;--fy:" + f.wide[1] + "%");
+    if (f && f.tall) v.push("--fxt:" + f.tall[0] + "%;--fyt:" + f.tall[1] + "%");
+    return v.length ? ' style="' + v.join(";") + '"' : "";
+  }
   function logoBtn() { return '<a class="logo" href="#/" aria-label="LiarHunt home"><img src="' + img("logo", "sm") + '" alt="LiarHunt" width="600" height="312"></a>'; }
 
   /* =====================================================================================
@@ -203,7 +210,7 @@
 
     var html = bar(logoBtn()) +
       '<main id="main" class="view">' +
-      '<section class="hero" aria-labelledby="story-title" data-torch><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture><span class="torch" aria-hidden="true"></span>' +
+      '<section class="hero" aria-labelledby="story-title" data-torch' + torchAt() + '><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture><span class="torch" aria-hidden="true"></span>' +
       '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join("") + '</h1>' +
       '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>" + (LIB ? "A past case. Play it at your own pace; it doesn&rsquo;t touch your streak." : "One chapter a day. Find the liar, prove it, close the case.") + "</b></p>" +
       '<div class="today-card">' + card + "</div></div></section>" + tape() +
@@ -541,8 +548,8 @@
     var s = chap(n).steps[0], m = ST.people[s.mastermind], hc = hunchScore(s.mastermind);
     var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>" + esc(c.day) + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
     return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img(ST.closed.img) + '" alt="' + esc(ST.closed.alt) + '"><span class="big-stamp">CASE CLOSED</span>' +
-      '<div class="caption"><span class="tag">03:10 AM, Khalapur toll plaza</span>' + esc(s.epilogue) + "</div>" +
-      '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
+      '<div class="caption"><span class="tag">' + esc(s.epilogueTag || "Case closed") + '</span>' + esc(s.epilogue) + "</div>" +
+      '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>' + esc(s.plannerLabel || "Planned it") + '</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
       (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
       (LIB ? '<p class="caption">That was a past case. <a class="link" href="' + HOME_URL + '">Play this week&rsquo;s case</a></p>' : ST.next.date > today() ? '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p>" : '<p class="caption">The next case is on its way. Check back soon.</p>') + "</div></article>";
   }
@@ -927,7 +934,7 @@
       if (d <= today() && !firedCd[d] && !routeN()) { firedCd[d] = 1; renderToday(); }
     });
   }, 1000);
-  // The cover's torchlight follows the mouse (fine pointers only). It rests on the crown otherwise.
+  // The cover's torchlight follows the mouse (fine pointers only). It rests on ST.cover.focus otherwise.
   if (window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches && !reduce) {
     var torchRaf = 0, tx = 0, ty = 0, torchEl = null;
     document.addEventListener("pointermove", function (e) {
