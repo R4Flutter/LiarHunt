@@ -38,7 +38,7 @@
   function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
   // Test sessions (?dev=1&date=) never reach GA4, so fake dates can't pollute the numbers (R-6).
   function track(ev, p) { try { if (DEV) { if (window.console) console.debug("[track]", ev, p || {}); return; } if (window.gtag) window.gtag("event", ev, p || {}); } catch (e) { /* ignore */ } }
-  function toast(t) { var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 2700); }
+  function toast(t) { $$(".toast").forEach(function (o) { o.remove(); }); var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 2700); }
   function shake(el) { if (!el || reduce) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
   function seeded(arr, seed) { var a = arr.slice(), s = seed; for (var i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; var j = Math.floor(s / 233280 * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
@@ -148,7 +148,7 @@
         "<h2>Case closed</h2><p class=\"prev\">" + esc(last.steps[0].epilogue || "") + "</p>" +
         (ST.next.date > today() ? '<div class="row"><span>Next case in</span><span class="countdown" data-cd="' + ST.next.date + '">' + untilDate(ST.next.date) + "</span></div>"
           : '<div class="row"><span>The next case is on its way. Check back soon.</span></div>') +
-        '<div class="row"><a class="btn" href="#/ch/' + last.n + '">Read the final report</a><button class="btn ghost" style="color:var(--ink);border-color:var(--ink)" data-act="remind">' + icon("bell") + "Remind me</button></div>";
+        '<div class="row"><a class="btn" href="#/ch/' + last.n + '">Read the final report</a>' + (ST.next.date > today() ? '<button class="btn ghost" style="color:var(--ink);border-color:var(--ink)" data-act="remind">' + icon("bell") + "Remind me</button>" : "") + "</div>";
     } else {
       var p = S.ch[cur.n], nxt = nextUnreleased();
       if (p && p.done) {
@@ -160,27 +160,54 @@
           '<div class="row"><button class="btn red" data-act="share" data-n="' + cur.n + '">' + icon("share") + 'Share</button><button class="btn" data-act="remind">' + icon("bell") + "Remind me</button></div>";
       } else {
         var started = p && p.started;
-        var prevF = cur.n > 1 ? ST.findings[findingOf(chap(cur.n - 1))] : "";
-        card = '<div class="meta"><span class="open-dot">Open now</span><span>' + esc(cur.day) + "</span><span>Chapter " + cur.n + " of " + CH.length + "</span></div>" +
-          "<h2>" + esc(cur.title) + "</h2>" +
-          (prevF ? '<p class="prev"><b>Previously.</b> ' + esc(prevF) + "</p>" : '<p class="prev">' + esc(cur.intro) + "</p>") +
-          '<div class="row"><a class="btn red" href="#/ch/' + cur.n + '">' + (started ? "Continue chapter " : "Open chapter ") + cur.n + ' <span class="arr">&rarr;</span></a><span class="hint">About 6 minutes. Search, question, catch the lie.</span></div>';
         var missed = CH.filter(function (c) { return released(c) && c.n < cur.n && !(S.ch[c.n] && S.ch[c.n].done); });
-        if (missed.length) card += '<p class="hint" style="font-size:.92rem;color:var(--ink-2)">New this week? Catch up on <a class="link" href="#/ch/' + missed[0].n + '">chapter ' + missed[0].n + "</a> first, or jump straight in. You'll get a briefing.</p>";
+        // UX-3: a player who has solved nothing in this story starts at chapter 1; today's chapter is the second choice.
+        var newbie = missed.length && !CH.some(function (c) { return S.ch[c.n] && (S.ch[c.n].done || S.ch[c.n].started); });
+        var lead = newbie ? CH[0] : cur, lp = S.ch[lead.n];
+        var prevF = !newbie && cur.n > 1 ? ST.findings[findingOf(chap(cur.n - 1))] : "";
+        card = '<div class="meta"><span class="open-dot">' + (newbie ? "Start here" : "Open now") + "</span><span>" + esc(lead.day) + "</span><span>Chapter " + lead.n + " of " + CH.length + "</span></div>" +
+          "<h2>" + esc(lead.title) + "</h2>" +
+          (prevF ? '<p class="prev"><b>Previously.</b> ' + esc(prevF) + "</p>" : '<p class="prev">' + esc(lead.intro) + "</p>") +
+          '<div class="row"><a class="btn red" href="#/ch/' + lead.n + '">' + (lp && lp.started ? "Continue chapter " : "Open chapter ") + lead.n + ' <span class="arr">&rarr;</span></a><span class="hint">' + esc(blurb(lead)) + "</span></div>";
+        if (newbie) card += '<p class="aside">The story began on ' + esc(CH[0].day) + ". Or jump straight to <a class=\"link\" href=\"#/ch/" + cur.n + '">today&rsquo;s chapter ' + cur.n + "</a> with a briefing.</p>";
+        else if (missed.length) card += '<p class="aside">Missed a day? Catch up on <a class="link" href="#/ch/' + missed[0].n + '">chapter ' + missed[0].n + "</a> whenever you like.</p>";
       }
     }
 
     var html = bar(logoBtn()) +
       '<main id="main" class="view">' +
-      '<section class="hero" aria-labelledby="story-title"><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture>' +
+      '<section class="hero" aria-labelledby="story-title" data-torch><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture><span class="torch" aria-hidden="true"></span>' +
       '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join("") + '</h1>' +
-      '<p class="hook">' + esc(ST.hook) + " <b>One chapter a day. Find the liar, prove it, close the case.</b></p>" +
-      '<div class="today-card">' + card + "</div></div></section>" +
+      '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>One chapter a day. Find the liar, prove it, close the case.</b></p>" +
+      '<div class="today-card">' + card + "</div></div></section>" + tape() +
       '<div class="wrap">' + weekStrip() + record() + lineup() + notebook() + howTo() + "</div>" +
-      '<footer class="wrap foot"><span>LiarHunt. A new case every week, Monday to Saturday.</span><span><a href="privacy.html">Privacy</a></span></footer>' +
+      '<footer class="foot"><div class="wrap foot-in"><p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>' +
+      '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span><a href="how-to-play.html">How to play</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
       "</main>";
     app.innerHTML = html;
     document.title = "LiarHunt: " + ST.title + ", a detective game in daily chapters";
+  }
+
+  // Evidence tape under the cover: the case's vital signs, scrolling. Decorative; the same facts are on the page.
+  function tape() {
+    var bits = [ST.file, ST.title, Object.keys(ST.people).length + " suspects", CH.length + " chapters", "One lie a day", "Do not cross"];
+    var run = bits.map(function (b) { return "<span>" + esc(b) + "</span>"; }).join("<i></i>");
+    return '<div class="tape" aria-hidden="true"><div class="tape-run">' + run + "<i></i>" + run + "<i></i></div></div>";
+  }
+
+  // What a chapter asks of you, written from its own steps (UX-3: the finale isn't "search, question").
+  function blurb(c) {
+    var first = c.steps[0];
+    if (first.type === "report") return "The final report: " + first.parts.length + " questions on the whole case.";
+    var verb = { search: "Search", records: "Read the records", timeline: "Rebuild the hour" }[first.type] || "Look closely";
+    return "About " + Math.round((ST.par || 360) / 60) + " minutes. " + verb + ", question, catch the lie.";
+  }
+  // A released chapter's tile shows its own scene; sealed ones stay blank so nothing leaks early.
+  function thumbOf(c) {
+    var s = c.steps[0]; if (s.img) return s.img;
+    var ids = (s.gives ? [s.gives] : []).concat(c.start || []);
+    for (var k = 0; k < ids.length; k++) { var e = ST.evidence[ids[k]]; if (e && e.img) return e.img; }
+    return "";
   }
 
   function weekStrip() {
@@ -193,9 +220,9 @@
     var tiles = days.map(function (c) {
       if (c.off) return '<div class="day off" aria-label="Sunday, no chapter"><span class="d">Sunday</span><span class="n">&ndash;</span><span class="s">No chapter. Rest.</span></div>';
       var p = S.ch[c.n], rel = released(c), done = p && p.done;
-      var cls = done ? "done" : rel ? (cur && cur.n === c.n ? "open" : "open") : "sealed";
-      var inner = '<span class="d">' + esc(dayLabel(c.date)) + '</span><span class="n">' + c.n + '</span><span class="t">' + (rel ? esc(c.title) : icon("lock", "lock") + " Sealed") + "</span>" +
-        '<span class="s">' + (done ? "Solved in " + fmt(p.t) + " &middot; " + p.stamps.filter(Boolean).length + "/3" : rel ? (p && p.started ? "In progress" : "Open now") : "Unseals " + esc(dayLabel(c.date))) + "</span>";
+      var cls = done ? "done" : rel ? "open" : "sealed", th = rel ? thumbOf(c) : "";
+      var inner = (th ? '<img class="art" src="' + img(th, "sm") + '" alt="" loading="lazy">' : "") + '<span class="d">' + esc(dayLabel(c.date)) + '</span><span class="n">' + c.n + '</span><span class="t">' + (rel ? esc(c.title) : icon("lock", "lock") + " Sealed") + "</span>" +
+        '<span class="s">' + (done ? "Solved in " + fmt(p.t) + " &middot; " + p.stamps.filter(Boolean).length + "/3" : rel ? (p && p.started ? "In progress" : cur && cur.n === c.n ? "Open now" : "Catch up") : "Unseals " + esc(dayLabel(c.date))) + "</span>";
       if (cls === "open" && !(cur && cur.n === c.n)) cls = "open catch";
       return rel ? '<a class="day ' + cls + '" href="#/ch/' + c.n + '">' + inner + "</a>" : '<div class="day sealed">' + inner + "</div>";
     }).join("");
@@ -312,7 +339,36 @@
     if (refocus) restoreFocus(stage, refocus, scrollToNew ? "#step" + Math.min(p.step, c.steps.length - 1) + " h2" : null);
     var dots = $$(".steps-dots i"); dots.forEach(function (d, i) { d.className = i < p.step || p.done ? "done" : i === p.step ? "now" : ""; });
     var cnt = $("#evCount"); if (cnt) cnt.textContent = evidenceFor(n).length;
+    wireScenes(stage);
     if (scrollToNew) { var el = $("#step" + Math.min(p.step, c.steps.length - 1)); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+  }
+  // UX-2: a wide scene on a phone scrolls sideways. Start it in the middle (not on a clue), show a drag cue until the
+  // player moves it, and fade the edges that still hide more of the room. Scroll position survives re-renders.
+  var sceneX = {};
+  function wireScenes(root) {
+    $$(".scene-wrap", root).forEach(function (w) {
+      var box = w.parentNode, key = location.hash + ":" + w.getAttribute("data-scene");
+      function edges() {
+        var max = w.scrollWidth - w.clientWidth;
+        box.classList.toggle("scrolls", max > 4);
+        box.classList.toggle("more-l", w.scrollLeft > 4);
+        box.classList.toggle("more-r", w.scrollLeft < max - 4);
+      }
+      function place() {
+        var max = w.scrollWidth - w.clientWidth;
+        if (max > 4) w.scrollLeft = sceneX[key] != null ? sceneX[key] : max / 2;
+        if (sceneX[key] != null) box.classList.add("moved");
+        edges();
+      }
+      var im = $("img", w);
+      if (im && !im.complete) im.addEventListener("load", place, { once: true });
+      place();
+      w.addEventListener("scroll", function () {
+        sceneX[key] = w.scrollLeft;
+        if (!box.classList.contains("moved") && Math.abs(w.scrollLeft - (w.scrollWidth - w.clientWidth) / 2) > 12) box.classList.add("moved");
+        edges();
+      }, { passive: true });
+    });
   }
   // Rebuilding the step list drops keyboard focus. Remember the focused control by its data-* attributes and put
   // focus back on the same control, or on the new step's heading when the step moved on.
@@ -352,7 +408,7 @@
         var seen = (p.seen || []).indexOf(i + ":" + k) >= 0, clue = x.gives && p.found.indexOf(x.gives) >= 0;
         return '<button class="spot' + (clue ? " clue" : seen ? " seen" : "") + '" style="left:' + x.x + "%;top:" + x.y + "%;width:" + x.r * 2 + '%" data-act="spot" data-i="' + i + '" data-k="' + k + '" aria-label="' + esc(x.label) + '"></button>';
       }).join("");
-      return '<div class="scene-wrap"><div class="scene' + (wide ? " wide" : "") + '" id="scene' + i + '"><img src="' + img(s.img) + '" alt="' + esc(s.title) + '" draggable="false">' + spots + "</div></div>" +
+      return '<div class="scene-box"><div class="scene-wrap" data-scene="' + i + '"><div class="scene' + (wide ? " wide" : "") + '" id="scene' + i + '"><img src="' + img(s.img) + '" alt="' + esc(s.title) + '" draggable="false">' + spots + '</div></div><span class="drag-cue" aria-hidden="true">' + icon("back") + "Drag to look around" + icon("back", "ico flip") + "</span></div>" +
         '<div class="found-text" id="look' + i + '" aria-live="polite"><span class="counter">' + got + " of " + need + ' clues found</span><p class="status">Tap anything that looks out of place.</p></div>';
     }
     if (s.type === "interview") return interviewBody(n, s, i);
@@ -371,14 +427,14 @@
       var sent = s.parts.map(function (part) {
         if (typeof part === "string") return esc(part);
         var v = p.blanks[part];
-        return '<button class="blank' + (v == null ? " empty" : "") + (focus === part ? " focus" : "") + '" data-act="blank" data-i="' + i + '" data-b="' + part + '">' + (v == null ? "&nbsp;?&nbsp;" : esc(s.blanks[part].options[v])) + "</button>";
+        return '<button class="blank' + (v == null ? " empty" : "") + (focus === part ? " focus" : "") + '" data-act="blank" data-i="' + i + '" data-b="' + part + '" aria-label="Blank ' + (part + 1) + " of " + s.blanks.length + ": " + (v == null ? "empty" : esc(s.blanks[part].options[v])) + '">' + (v == null ? "&nbsp;?&nbsp;" : esc(s.blanks[part].options[v])) + "</button>";
       }).join("");
       var opts = s.blanks[focus].options.map(function (o, k) { return '<button class="chip' + (p.blanks[focus] === k ? " on" : "") + '" data-act="opt" data-i="' + i + '" data-k="' + k + '">' + esc(o) + "</button>"; }).join("");
       return '<p class="sentence">' + sent + '</p><div class="options" aria-label="Choices for the selected blank">' + opts + '</div><div class="btn-row"><button class="btn red" data-act="check" data-i="' + i + '">Check</button></div><p class="status" id="st' + i + '" aria-live="polite"></p>';
     }
     if (s.type === "hunch") {
       var cur = p.picks.hunch || S.hunches[n] || null;
-      return '<div class="hunch-row">' + Object.keys(ST.people).map(function (k) { var pp = ST.people[k]; return '<button class="hunch-pick" data-act="hunch" data-i="' + i + '" data-who="' + k + '" aria-pressed="' + (cur === k) + '"><img src="' + img(pp.img, "sm") + '" alt="" loading="lazy"><span>' + esc(pp.name.split(" ")[0]) + "</span></button>"; }).join("") +
+      return '<div class="hunch-row">' + Object.keys(ST.people).map(function (k) { var pp = ST.people[k]; return '<button class="hunch-pick" data-act="hunch" data-i="' + i + '" data-who="' + k + '" aria-pressed="' + (cur === k) + '" aria-label="' + esc(pp.name + ", " + pp.role) + '"><img src="' + img(pp.img, "sm") + '" alt="" loading="lazy"><span>' + esc(pp.name.split(" ")[0]) + "</span></button>"; }).join("") +
         '</div><div class="btn-row"><button class="btn red" data-act="lockhunch" data-i="' + i + '"' + (cur ? "" : " disabled") + ">Lock my hunch</button></div>";
     }
     if (s.type === "report") {
@@ -720,17 +776,22 @@
   function remind() {
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LiarHunt//Case Week//EN", "CALSCALE:GREGORIAN"];
     var list = CH.filter(function (c) { return !released(c); });
-    if (!list.length) list = [{ n: 0, date: ST.next.date, title: "A new case" }];
+    if (!list.length) {
+      // The next story is late (its date has passed): don't write a reminder for a day that's already gone.
+      if (ST.next.date <= today()) { toast("The next case is on its way. Check back soon."); return; }
+      list = [{ n: 0, date: ST.next.date, title: "A new case" }];
+    }
     list.forEach(function (c) {
       var d = c.date.replace(/-/g, "");
       lines.push("BEGIN:VEVENT", "UID:" + ST.id + "-" + c.n + "@liarhunt.com", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
-        "DTSTART:" + d + "T200000", "DTEND:" + d + "T201000", "SUMMARY:LiarHunt" + (c.n ? ": chapter " + c.n + " unseals" : ": a new case opens"), "DESCRIPTION:" + (c.title || "") + " https://liarhunt.com/", "URL:https://liarhunt.com/",
+        "DTSTART:" + d + "T200000", "DTEND:" + d + "T201000", "SUMMARY:LiarHunt" + (c.n ? ": chapter " + c.n + " is open" : ": a new case is open"), "DESCRIPTION:" + (c.title || "") + " https://liarhunt.com/", "URL:https://liarhunt.com/",
         "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:A new LiarHunt chapter is open", "END:VALARM", "END:VEVENT");
     });
     lines.push("END:VCALENDAR");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" })); a.download = "liarhunt-chapters.ics";
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast("Added to your calendar file. Open it to save the reminders."); track("remind");
+    // Chapters open at midnight; the reminder is an evening nudge to play that day (D-4).
+    toast("Calendar file ready: a reminder at 8 PM on each chapter day. Open it to save them."); track("remind");
   }
 
   function personCard(who) {
@@ -803,6 +864,23 @@
       if (d <= today() && !firedCd[d] && !routeN()) { firedCd[d] = 1; renderToday(); }
     });
   }, 1000);
+  // The cover's torchlight follows the mouse (fine pointers only). It rests on the crown otherwise.
+  if (window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches && !reduce) {
+    var torchRaf = 0, tx = 0, ty = 0, torchEl = null;
+    document.addEventListener("pointermove", function (e) {
+      var h = e.target.closest && e.target.closest("[data-torch]");
+      if (!h) { if (torchEl) { torchEl.classList.remove("lit"); torchEl = null; } return; }
+      torchEl = h; tx = e.clientX; ty = e.clientY;
+      if (torchRaf) return;
+      torchRaf = requestAnimationFrame(function () {
+        torchRaf = 0; if (!torchEl) return;
+        var r = torchEl.getBoundingClientRect();
+        torchEl.style.setProperty("--mx", ((tx - r.left) / r.width * 100).toFixed(2) + "%");
+        torchEl.style.setProperty("--my", ((ty - r.top) / r.height * 100).toFixed(2) + "%");
+        torchEl.classList.add("lit");
+      });
+    }, { passive: true });
+  }
   // Script errors, without personal data, at most 3 a visit.
   var errs = 0;
   addEventListener("error", function (e) { if (errs++ < 3) track("error", { message: String(e.message || "").slice(0, 100), line: e.lineno || 0 }); });
