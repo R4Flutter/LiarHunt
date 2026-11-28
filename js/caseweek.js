@@ -3,7 +3,8 @@
   Plays window.LH_STORY (js/story-*.js). Every chapter: search, question and present, deduce, hunch.
   The finale is a report checked three answers at a time. Progress lives in localStorage (CW_KEY);
   the classic game's save ("whoslying:v1") is never touched.
-  Test another day with ?dev=1&date=YYYY-MM-DD.
+  Test another day with ?dev=1&date=YYYY-MM-DD. It only works on this computer (localhost, 127.0.0.1, *.localhost,
+  *.test or a file), never on liarhunt.com, so nobody can open a chapter before its day (T-3).
 */
 (function () {
   "use strict";
@@ -43,7 +44,8 @@
 
   /* ---------- the date (the player's own clock) ---------- */
   var qs = new URLSearchParams(location.search);
-  var DEV = qs.get("dev") === "1" && /^\d{4}-\d{2}-\d{2}$/.test(qs.get("date") || "") ? qs.get("date") : null;
+  var LOCAL = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|test)$/.test(location.hostname);
+  var DEV = LOCAL && qs.get("dev") === "1" && /^\d{4}-\d{2}-\d{2}$/.test(qs.get("date") || "") ? qs.get("date") : null;
   function today() { return DEV || iso(new Date()); }
   function nowFor(dateISO) { var d = new Date(); if (DEV) { var p = DEV.split("-"); d.setFullYear(+p[0], +p[1] - 1, +p[2]); } return d; }
   function untilDate(dateISO) {
@@ -170,8 +172,8 @@
 
     var html = bar(logoBtn()) +
       '<main id="main" class="view">' +
-      '<section class="hero" aria-labelledby="story-title"><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall) + '"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="Vault 3 at night: an empty glass case on a red cushion, the vault door open." fetchpriority="high"></picture>' +
-      '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title"><span><i>The Crown</i></span><span><i>Job</i></span></h1>' +
+      '<section class="hero" aria-labelledby="story-title"><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture>' +
+      '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join("") + '</h1>' +
       '<p class="hook">' + esc(ST.hook) + " <b>One chapter a day. Find the liar, prove it, close the case.</b></p>" +
       '<div class="today-card">' + card + "</div></div></section>" +
       '<div class="wrap">' + weekStrip() + record() + lineup() + notebook() + howTo() + "</div>" +
@@ -211,7 +213,7 @@
         (l ? '<span class="stamp">LIED</span>' : "") + '</span><span class="plate"><b>' + esc(pp.name) + "</b><span>" + esc(pp.role) + "</span></span></button>";
     }).join("");
     var count = Object.keys(lied).length;
-    return '<section class="sec" aria-labelledby="pi"><div class="sec-h"><h2 id="pi">Persons of interest</h2><p>' + (count ? count + " caught lying so far. Someone is still hiding something." : "Five people were near the vault tonight. Every one of them has a story.") + '</p></div><div class="lineup"><div class="lineup-in">' + cards + "</div></div></section>";
+    return '<section class="sec" aria-labelledby="pi"><div class="sec-h"><h2 id="pi">Persons of interest</h2><p>' + (count ? count + " caught lying so far. Someone is still hiding something." : ST.lineupIntro) + '</p></div><div class="lineup"><div class="lineup-in">' + cards + "</div></div></section>";
   }
 
   /* "Your record": totals across every story this player has played. Hunches only count once a case is closed,
@@ -247,10 +249,11 @@
         (c.timeline || []).forEach(function (t) { night.push(t); });
       }
     });
+    // The story's fixed moments (the alarm) go in before sorting, so every event sits at its own time (T-6).
+    (ST.night || []).forEach(function (t) { night.push(t); });
     night.sort(function (a, b) { var ka = a[0] < "12" ? "z" + a[0] : a[0], kb = b[0] < "12" ? "z" + b[0] : b[0]; return ka < kb ? -1 : 1; });
     var left = CH.filter(function (c) { return !(S.ch[c.n] && S.ch[c.n].done); }).length;
     var nightHtml = night.map(function (t) { return '<li class="key"><time>' + esc(t[0]) + "</time><i></i><span>" + esc(t[1]) + "</span></li>"; }).join("") +
-      '<li class="key"><time>21:30</time><i></i><span>The vault alarm rings. The crown is gone.</span></li>' +
       (left ? '<li class="unknown"><time>?</time><i></i><span>' + left + (left === 1 ? " chapter" : " chapters") + " of the night still unknown</span></li>" : "");
     return '<section class="sec two" aria-label="Your notebook and the night">' +
       '<div><div class="sec-h"><h2>Your notebook</h2></div>' + (items.length ? '<ul class="notes">' + items.join("") + "</ul>" : '<p class="empty-note">Empty for now. Every chapter you solve adds one finding here, and later chapters depend on it.</p>') + "</div>" +
@@ -304,10 +307,26 @@
         '<div class="panel-b">' + (done ? doneSummary(n, s, i) : stepBody(n, s, i)) + "</div></article>";
     });
     if (p.done && c.steps[0].type === "report") out += finalePanel(n);
+    var refocus = focusKey(stage);
     stage.innerHTML = out;
+    if (refocus) restoreFocus(stage, refocus, scrollToNew ? "#step" + Math.min(p.step, c.steps.length - 1) + " h2" : null);
     var dots = $$(".steps-dots i"); dots.forEach(function (d, i) { d.className = i < p.step || p.done ? "done" : i === p.step ? "now" : ""; });
     var cnt = $("#evCount"); if (cnt) cnt.textContent = evidenceFor(n).length;
     if (scrollToNew) { var el = $("#step" + Math.min(p.step, c.steps.length - 1)); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+  }
+  // Rebuilding the step list drops keyboard focus. Remember the focused control by its data-* attributes and put
+  // focus back on the same control, or on the new step's heading when the step moved on.
+  function focusKey(root) {
+    var a = document.activeElement;
+    if (!a || a === document.body || !root.contains(a)) return null;
+    var sel = Array.prototype.slice.call(a.attributes).filter(function (x) { return /^data-/.test(x.name); })
+      .map(function (x) { return "[" + x.name + '="' + String(x.value).replace(/["\\]/g, "\\$&") + '"]'; }).join("");
+    return { sel: (a.id ? "#" + a.id : a.tagName.toLowerCase()) + sel };
+  }
+  function restoreFocus(root, key, fallback) {
+    var el = null; try { el = $(key.sel, root); } catch (e) { /* odd selector */ }
+    if (!el || el.disabled) { el = fallback ? $(fallback) : null; if (el) el.setAttribute("tabindex", "-1"); }
+    if (el) el.focus({ preventScroll: true });
   }
   function stepTitle(s) { return { search: "Search", interview: "Question the staff", deduce: "Write it up", hunch: "Your hunch", records: "Read the records", timeline: "Rebuild the hour", report: "The final report" }[s.type]; }
   function stepAsk(s) { return s.type === "hunch" ? "Who is behind the whole thing? Lock in your hunch. It's revealed when the case closes, with how many days you called it." : ""; }
@@ -407,7 +426,7 @@
   function finalePanel(n) {
     var s = chap(n).steps[0], m = ST.people[s.mastermind], hc = hunchScore(s.mastermind);
     var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>" + esc(c.day) + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
-    return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img("crown") + '" alt="The Peacock Crown, recovered."><span class="big-stamp">CASE CLOSED</span>' +
+    return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img(ST.closed.img) + '" alt="' + esc(ST.closed.alt) + '"><span class="big-stamp">CASE CLOSED</span>' +
       '<div class="caption"><span class="tag">03:10 AM, Khalapur toll plaza</span>' + esc(s.epilogue) + "</div>" +
       '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>Planned the theft</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
       (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
@@ -526,6 +545,11 @@
   }
   function onHunch(n, i, who) { var p = C(n); p.picks.hunch = who; save(); renderSteps(n, false); }
   function onLockHunch(n, i) { var p = C(n); if (!p.picks.hunch) return; S.hunches[n] = p.picks.hunch; save(); track("hunch", { chapter: n, who: p.picks.hunch }); advance(n); }
+  // Weekly completion for GA4: how many chapters were solved on their own day, how many hunches named the planner.
+  function closedParams(s, p, assisted) {
+    var hc = hunchScore(s.mastermind), onDay = CH.filter(function (c) { var q = S.ch[c.n]; return c.steps[0] === s ? c.date === today() : q && q.done && q.solvedOn === c.date; }).length;
+    return { story: ST.id, filings: p.filings, ads: p.ads || 0, assisted: assisted, hunch_right: hc.right, hunches: hc.of, chapters_on_day: onDay };
+  }
   function onRq(n, i, q, j) { var p = C(n); p.picks["q" + q] = +j; save(); renderSteps(n, false); }
   function onSubmit(n, i) {
     var s = stepOf(n, i), p = C(n), st = $("#st" + i);
@@ -534,12 +558,12 @@
     if (p.needAd) return refile(n, i);
     var right = all.filter(function (k) { return p.picks["q" + k] === s.parts[k].answer; }).length;
     p.filings = (p.filings || 0) + 1;
-    if (right === all.length) { p.locked = all; save(); track("case_closed", { story: ST.id, filings: p.filings, ads: p.ads || 0 }); advance(n); return; }
+    if (right === all.length) { p.locked = all; save(); track("case_closed", closedParams(s, p, false)); advance(n); return; }
     if ((p.ads || 0) >= REFILE_ADS) {
       // Out of refiles: the chief files the true report. The story still ends; the chapter gets no stamps.
       p.assisted = true; p.misses++; bumpStep(p, "sm", i); chiefStep(p, i);
       all.forEach(function (k) { p.picks["q" + k] = s.parts[k].answer; });
-      p.locked = all; save(); track("case_closed", { story: ST.id, filings: p.filings, ads: p.ads || 0, assisted: true });
+      p.locked = all; save(); track("case_closed", closedParams(s, p, true));
       toast("The chief has filed the report for you.");
       advance(n); return;
     }

@@ -14,3 +14,20 @@ wrangler.jsonc
 
 # Owner art masters (large PNGs): only the web versions in assets/story/ are served
 assets/comic-assets
+
+# Repo-only files: notes, checkers, story tools and database rules are not part of the game, and some
+# spoil the story (2026-11-27 technical audit S-1, S-2). The repo is public, so this is about spoilers and tidiness.
+*.md
+/tools/*
+!/tools/daily5/
+/tools/daily5/*
+!/tools/daily5/fixtures/
+/tools/daily5/fixtures/*
+# The classic game's night-room demo still loads this one file (js/leaderboard.js).
+!/tools/daily5/fixtures/night-demo.json
+/firebase
+/firebase.json
+/.firebaserc
+/firestore-debug.log
+/product-audit
+*.py

@@ -129,6 +129,43 @@ if (args.includes("--lock")) {
   Object.keys(old).forEach((n) => { if (lockNow[n] && lockNow[n] !== old[n]) fail(`ch${n}`, "a released chapter's answers changed"); });
 }
 
+// Release wiring (2026-11-27 technical audit T-7, S-1). A new story = a story file + an art folder + these edits:
+//   index.html  the story's <script> tag, the two cover preloads, title / description / og tags
+//   sw.js       the story file and its logo in CORE, and a new CACHE name
+// This catches a forgotten edit before players see it.
+{
+  const W = "release";
+  const src = readFileSync(resolve(root, file), "utf8");
+  if (/what really happened/i.test(src)) fail(W, "the story file ships its own solution: keep it in docs/design/case-week/, not in the served file");
+  ["titleLines", "lineupIntro"].forEach((k) => { if (!ST[k]) fail(W, `story has no ${k}`); });
+  if (!ST.cover || !ST.cover.wide || !ST.cover.tall || !ST.cover.alt) fail(W, "story cover needs wide, tall and alt");
+  if (!ST.closed || !ST.closed.img || !ST.closed.alt) fail(W, "story needs closed: { img, alt } for the case-closed panel");
+  (ST.night || []).forEach((t) => { if (!/^\d\d:\d\d$/.test(t[0])) fail(W, `night time "${t[0]}" isn't HH:MM`); });
+
+  // Every image the game asks for exists, full size and -sm.
+  const pics = new Set(["logo", ST.cover.wide, ST.cover.tall, ST.closed && ST.closed.img]);
+  Object.values(ST.people).forEach((p) => { pics.add(p.img); pics.add(p.caught); });
+  Object.values(ST.evidence).forEach((e) => { if (e.img) pics.add(e.img); });
+  ST.chapters.forEach((c) => c.steps.forEach((s) => { if (s.img) pics.add(s.img); }));
+  pics.forEach((n) => { if (!n) return; ["", "-sm"].forEach((sz) => { const f = `${ST.art}${n}${sz}.webp`; if (!existsSync(join(root, f))) fail(W, `missing image ${f}`); }); });
+
+  const rel = file.replace(/\\/g, "/").replace(/^\.\//, "");
+  const html = readFileSync(join(root, "index.html"), "utf8"), sw = readFileSync(join(root, "sw.js"), "utf8");
+  if (html.includes(`src="${rel}"`)) {
+    const others = [...html.matchAll(/src="(js\/story-[^"]+\.js)"/g)].map((m) => m[1]).filter((f) => f !== rel);
+    if (others.length) fail(W, `index.html also loads ${others.join(", ")}`);
+    const folders = new Set([...html.matchAll(/assets\/story\/([^/"]+)\//g)].map((m) => m[1]));
+    const mine = ST.art.replace(/^assets\/story\//, "").replace(/\/$/, "");
+    folders.forEach((f) => { if (f !== mine) fail(W, `index.html still points at assets/story/${f}/ (preload or og image)`); });
+    [ST.cover.tall, ST.cover.wide].forEach((n) => { if (!html.includes(`${ST.art}${n}.webp`) || !html.includes(`${ST.art}${n}-sm.webp`)) fail(W, `index.html preload doesn't name ${n} and ${n}-sm`); });
+    if (!sw.includes(`"${rel}"`)) fail(W, `sw.js CORE doesn't list ${rel}`);
+    if (!sw.includes(`"${ST.art}logo-sm.webp"`)) fail(W, `sw.js CORE doesn't list ${ST.art}logo-sm.webp`);
+    if (!html.includes(ST.title)) warn(W, `index.html <title>/og tags don't mention "${ST.title}"`);
+  } else warn(W, `index.html doesn't load ${rel}: release wiring not checked (fine for a story that isn't live yet)`);
+  const ign = existsSync(join(root, ".assetsignore")) ? readFileSync(join(root, ".assetsignore"), "utf8") : "";
+  if (!/^\/tools\/\*$/m.test(ign)) fail(W, ".assetsignore no longer keeps tools/ (story fixtures, admin desk) off the live site");
+}
+
 console.log(`${ST.title}: ${ST.chapters.length} chapters. Liar positions ${liarPos.map((x) => x + 1).join(",")}; write-up answer positions ${JSON.stringify(bp)}; report answers ${reportPos.join(",")}.`);
 console.log(problems ? `${problems} problem(s), ${warnings} warning(s).` : `All checks passed${warnings ? `, ${warnings} warning(s)` : ""}.`);
 process.exit(problems ? 1 : 0);

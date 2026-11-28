@@ -4,22 +4,8 @@
   One crime, six chapters. js/caseweek.js plays it. tools/check-caseweek.mjs checks it.
   Launch week: Sat 28 Nov, then Mon 30 Nov to Fri 4 Dec 2026 (Sunday off, finale on Friday this once).
 
-  What really happened (every clue and lie must agree with this):
-  - Every lock in the museum logs the card NUMBER only, so a copy of a card looks exactly like the real one.
-  - 5:10 PM Elena Voss's worn card 4471 is replaced; she holds the only original all evening.
-  - Victor Hale (museum director) planned the theft. 8:30 PM his override prints a copy of card 4471;
-    8:35 Ravi Shah (the museum's only conservator, Elena's cousin) collects the copy and never returns it.
-  - 8:41 PM Elena lends Victor her real card to open a display for a donor (a donor's photo shows it); he gives it back at 9:05.
-  - 8:55 Maya Chen, on Victor's request, has the porter carry the old cellar plans to his office; they show a sealed
-    passage behind Vault 3. Maya herself stays in the archive until 9:40.
-  - Victor's staff notice puts the cricket on the canteen TV from 9:10. Noah Reed (security chief) slips out of the
-    control room 9:10 to 9:20 and buys chai on his staff card 3105 at 9:14. Noah knows nothing of the theft.
-  - 9:11 Victor's login sets the vault camera to a six-minute replay loop: 9:12 to 9:18 it shows old footage.
-  - 9:13 Elena opens the jade display on the tour with her real card. 9:14 Ravi opens Vault 3 with the copy, leaving
-    wet silver polish from his lab on the case latch. 9:16 the copy opens the old passage door. 9:22 in loading bay slot 3,
-    Ravi lays the crown, wrapped in velvet, on top of the lamps in crate 7. He is back in his lab when the alarm rings at 9:30.
-  - 9:45 crate 7, signed out by Victor, leaves on the van to Pune. Elena lies to cover her cousin; Noah lies to hide his break.
-  - 3:10 AM police stop the van at the Khalapur toll plaza and recover the crown.
+  The full solution is in docs/design/case-week/crown-job-truth.md, not here:
+  this file ships to every player, so it carries no spoilers beyond the answers the game needs.
 */
 window.LH_STORY = {
   id: "crown-job",
@@ -28,7 +14,12 @@ window.LH_STORY = {
   place: "Sagar Heritage Museum, Mumbai",
   hook: "At 9:30 PM the vault alarm rang. The Peacock Crown was gone from Vault 3.",
   art: "assets/story/crown-job/",
-  cover: { wide: "cover-wide", tall: "cover-tall" },
+  titleLines: ["The Crown", "Job"],
+  cover: { wide: "cover-wide", tall: "cover-tall", alt: "Vault 3 at night: an empty glass case on a red cushion, the vault door open." },
+  lineupIntro: "Five people were near the vault tonight. Every one of them has a story.",
+  closed: { img: "crown", alt: "The Peacock Crown, recovered." },
+  // Fixed moments on "The night" timeline, shown from the start and sorted in with what each chapter reveals.
+  night: [["21:30", "The vault alarm rings. The crown is gone."]],
   par: 360,
   next: { date: "2026-12-07", text: "A new case opens Monday 7 December." },
 

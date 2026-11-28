@@ -28,9 +28,9 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<!-- GOOGLE ADSENSE: account verification and site checks. The game shows no ads while ads.provider is "none" in js/config.js. -->
+<!-- GOOGLE ADSENSE: the meta tag alone keeps the site verified. The ad script is left out until ads are switched on
+     (2026-11-27 technical audit, monetization): it cost ~220 KB and Google iframes on every visit and earned nothing. -->
 <meta name="google-adsense-account" content="ca-pub-5463912491137261">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5463912491137261" data-ad-frequency-hint="45s" crossorigin="anonymous"></script>
 <meta name="msvalidate.01" content="3F257D5771038F5E3291F29C6F86359F">
 <meta name="p:domain_verify" content="e388fe0635394a89255d85c85e92ed23">
 <script type="application/ld+json">
@@ -39,8 +39,9 @@
 </script>
 <link rel="preload" href="assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="assets/story/crown-job/cover-tall.webp" media="(max-width: 700px)">
-<link rel="preload" as="image" href="assets/story/crown-job/cover-wide-sm.webp" media="(min-width: 701px)">
+<!-- The same srcset and sizes as the cover in js/caseweek.js, so the browser preloads exactly the file it shows (no second download). -->
+<link rel="preload" as="image" href="assets/story/crown-job/cover-tall.webp" imagesrcset="assets/story/crown-job/cover-tall-sm.webp 720w, assets/story/crown-job/cover-tall.webp 1080w" imagesizes="100vw" media="(max-width: 700px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/story/crown-job/cover-wide-sm.webp" imagesrcset="assets/story/crown-job/cover-wide-sm.webp 1280w, assets/story/crown-job/cover-wide.webp 2400w" imagesizes="100vw" media="(min-width: 701px)" fetchpriority="high">
 <link rel="stylesheet" href="css/caseweek.css">
 </head>
 <body>

@@ -16,7 +16,8 @@ let failed = 0;
 const expect = (name, cond, extra) => { if (cond) console.log("✓ " + name); else { failed++; console.log("✗ " + name + (extra ? "\n    " + extra : "")); } };
 // the example inside a blueprint, exactly as the player's AI chat reads it
 const example = (file) => {
-  const t = readFileSync(join(root, "blueprints", file), "utf8"), m = /```json\n([\s\S]*?)\n```/.exec(t);
+  // Windows checkouts may give the blueprints CRLF line endings: read them as LF (2026-11-27 audit T-8).
+  const t = readFileSync(join(root, "blueprints", file), "utf8").replace(/\r\n/g, "\n"), m = /```json\n([\s\S]*?)\n```/.exec(t);
   return { text: t, json: m ? m[1] : "" };
 };
 const linkLength = (k, s) => 1 + deflateRawSync(Buffer.from(JSON.stringify({ k, s, b: "Sam" }))).toString("base64url").length;
