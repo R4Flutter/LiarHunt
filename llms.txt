@@ -10,7 +10,6 @@
 - Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
 - Missed days: every unsealed chapter stays open. Earlier stories move to "Past cases" on the home page.
 - Progress is saved in the player's browser on that device.
-- The older LiarHunt (daily three-suspect cases, Rush mode, rooms with friends) is still playable at https://liarhunt.com/classic.html.
 
 ## Pages
 

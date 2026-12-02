@@ -1,1 +1,6 @@
 / /index.html 200
+# The old LiarHunt is gone (owner, 2026-12-02): its pages send everyone, and every old link, to this week's case.
+/classic.html / 301
+/classic / 301
+/archive.html / 301
+/archive / 301

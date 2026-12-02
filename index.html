@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-  // Old LiarHunt links (challenges, rooms, player-written cases, groups, restores, test URLs) still open the classic game.
+  // Links from the old LiarHunt (challenges, rooms, player-written cases, groups, restores, test URLs) open this game:
+  // the old game is gone (owner, 2026-12-02), so their query is dropped and the page carries on as the home page.
   (function () {
     var q = location.search, legacy = /[?&](c|room|w|g|f|restore|d5|lb|test|ads|draft|ch|today)=/.test(q) || location.hash === "#endless";
-    if (legacy) location.replace("classic.html" + q + location.hash);
+    if (legacy) history.replaceState(null, "", location.pathname);
   })();
 </script>
 <title>LiarHunt: Free Online Detective Game | One Crime a Week</title>
@@ -37,7 +38,7 @@
 [{"@context":"https://schema.org","@type":"WebSite","name":"LiarHunt","alternateName":"Liar Hunt","url":"https://liarhunt.com/","sameAs":["https://www.instagram.com/liarhuntgame/"]},
 {"@context":"https://schema.org","@type":"Organization","@id":"https://liarhunt.com/#org","name":"LiarHunt","url":"https://liarhunt.com/","logo":"https://liarhunt.com/assets/icon-512.png","sameAs":["https://www.instagram.com/liarhuntgame/"]},
 {"@context":"https://schema.org","@type":"VideoGame","@id":"https://liarhunt.com/#game","name":"LiarHunt","url":"https://liarhunt.com/","image":"https://liarhunt.com/assets/story/crown-job/og.jpg","description":"A free comic-book detective game. One crime a week, a new chapter every day: search the scene, question the suspects, present the proof and close the case.","genre":["Detective","Mystery","Investigation"],"inLanguage":"en","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"publisher":{"@id":"https://liarhunt.com/#org"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is LiarHunt free?","acceptedAnswer":{"@type":"Answer","text":"Yes. LiarHunt is free and runs in your web browser on phones, tablets and computers. There is nothing to download and no account to make."}},{"@type":"Question","name":"How does LiarHunt work?","acceptedAnswer":{"@type":"Answer","text":"Each week there is one crime, told in six chapters. A new chapter unseals every day from Monday to Saturday at midnight on your own clock. In each chapter you search the scene, question the suspects and present the evidence that breaks a lie. On the last day you file a final report on the whole case."}},{"@type":"Question","name":"How long does a chapter take?","acceptedAnswer":{"@type":"Answer","text":"About six minutes. The clock pauses whenever you leave the page."}},{"@type":"Question","name":"I missed a day. Can I still play it?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every chapter that has unsealed stays open, so you can catch up in order. When a new story begins, earlier stories move to Past cases on the home page, where you can play them from chapter 1."}},{"@type":"Question","name":"Where is the old LiarHunt with daily cases?","acceptedAnswer":{"@type":"Answer","text":"The classic LiarHunt, with its daily three-suspect cases, Rush and rooms with friends, is still playable at liarhunt.com/classic.html."}}]}]
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is LiarHunt free?","acceptedAnswer":{"@type":"Answer","text":"Yes. LiarHunt is free and runs in your web browser on phones, tablets and computers. There is nothing to download and no account to make."}},{"@type":"Question","name":"How does LiarHunt work?","acceptedAnswer":{"@type":"Answer","text":"Each week there is one crime, told in six chapters. A new chapter unseals every day from Monday to Saturday at midnight on your own clock. In each chapter you search the scene, question the suspects and present the evidence that breaks a lie. On the last day you file a final report on the whole case."}},{"@type":"Question","name":"How long does a chapter take?","acceptedAnswer":{"@type":"Answer","text":"About six minutes. The clock pauses whenever you leave the page."}},{"@type":"Question","name":"I missed a day. Can I still play it?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every chapter that has unsealed stays open, so you can catch up in order. When a new story begins, earlier stories move to Past cases on the home page, where you can play them from chapter 1."}}]}]
 </script>
 <link rel="preload" href="assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -60,7 +61,6 @@
     <details><summary>How does LiarHunt work?</summary><p>Each week there is one crime, told in six chapters. A new chapter unseals every day from Monday to Saturday at midnight on your own clock. In each chapter you search the scene, question the suspects and present the evidence that breaks a lie. On the last day you file a final report on the whole case.</p></details>
     <details><summary>How long does a chapter take?</summary><p>About six minutes. The clock pauses whenever you leave the page.</p></details>
     <details><summary>I missed a day. Can I still play it?</summary><p>Yes. Every chapter that has unsealed stays open, so you can catch up in order. When a new story begins, earlier stories move to Past cases on the home page, where you can play them from chapter 1.</p></details>
-    <details><summary>Where is the old LiarHunt with daily cases?</summary><p>The classic LiarHunt, with its daily three-suspect cases, Rush and rooms with friends, is still playable at <a href="classic.html">liarhunt.com/classic.html</a>.</p></details>
     <p><a href="how-to-play.html">Full rules and tips</a></p>
   </section>
 </div>
