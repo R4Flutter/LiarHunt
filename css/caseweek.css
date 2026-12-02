@@ -134,6 +134,24 @@ p { margin: 0; }
   /* the story line is in the chapter card below; keep the promise, and the button above the fold */
   .hero .hook-story { display: none; }
 }
+/* Real phones show less than their screen: the browser's own bars (and ChatGPT's or Instagram's in-app browser)
+   take 100-150 px. At 390x664 the red "Open chapter" button sat at 710 px, below the first screen, so a newcomer saw
+   art and a title but nothing to tap (2026-12-02). Shorter art and a three-line intro bring it up. */
+@media (max-width: 700px) and (max-height: 900px) {
+  .hero picture { height: 24svh; min-height: 150px; }
+  .torch { height: max(24svh, 150px); }
+  .hero h1 { font-size: clamp(3.2rem, 12.5vw, 6rem); }
+  .hero .today-card { margin-top: 22px; }
+  .hero .today-card .prev { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+}
+@media (max-width: 700px) and (max-height: 700px) {
+  .hero picture { height: 18svh; min-height: 116px; }
+  .torch { height: max(18svh, 116px); }
+  .hero .hero-in { margin-top: -48px; gap: 10px; }
+  .hero h1 { font-size: clamp(2.6rem, 11vw, 6rem); }
+  .hero .today-card { margin-top: 18px; }
+  .hero .today-card .prev { -webkit-line-clamp: 2; line-clamp: 2; }
+}
 .hero-in { position: relative; z-index: 1; padding-block: 120px 64px; display: grid; gap: 18px; justify-items: start; }
 .hero-in > * { max-width: 760px; }
 @media (min-width: 900px) { .hero-in { width: 100%; padding-block: 140px 84px; } .hero-in > * { max-width: 600px; } }
