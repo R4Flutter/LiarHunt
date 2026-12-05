@@ -70,8 +70,22 @@
 <script src="js/config.js"></script>
 <script>
   // Analytics: off until analytics.gaId is set in js/config.js. EEA, UK and Switzerland: no cookies until consent.
+  // Not counted (GA4 check 2026-12-05: 29 of 40 "users" on 2-5 Dec were bots): automated browsers, and the screen
+  // sizes only bots use (800x600, 1024x1024, 0x0). Not this computer's tests either (localhost, *.test).
+  // The owner's own phone: open liarhunt.com/?me=1 once; its visits are then sent as internal traffic
+  // (?me=0 undoes it). GA4 Admin > Data filters > "Internal Traffic" keeps those out once it is set to Active.
   (function (id) {
     if (!id) return;
+    var w = screen.width, h = screen.height, bot = navigator.webdriver ||
+      /bot|crawl|spider|slurp|headless|lighthouse|preview|scrape/i.test(navigator.userAgent) ||
+      !w || !h || (w === 800 && h === 600) || (w === 1024 && h === 1024);
+    if (bot || /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|test)$/.test(location.hostname)) return;
+    var me = false;
+    try {
+      if (/[?&]me=1\b/.test(location.search)) localStorage.setItem("liarhunt:me", "1");
+      if (/[?&]me=0\b/.test(location.search)) localStorage.removeItem("liarhunt:me");
+      me = localStorage.getItem("liarhunt:me") === "1";
+    } catch (e) { /* private mode: count as a player */ }
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag("consent", "default", {
@@ -81,7 +95,7 @@
         "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"]
     });
     window.gtag("js", new Date());
-    window.gtag("config", id);
+    window.gtag("config", id, me ? { traffic_type: "internal" } : {});
     var s = document.createElement("script");
     s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
     document.head.appendChild(s);

@@ -1,0 +1,119 @@
+// Site guard for search engines and broken links. Run before every push:  node tools/check-site.mjs
+// It stops the mistakes that hurt LiarHunt's Google and Bing indexing before (classic.html and archive.html in the
+// index after the game moved on, a home title that changed every week, a /case/... URL that was never served):
+//   - sitemap.xml lists only real pages: the file exists, no redirect points away from it, no noindex, the page's
+//     canonical names the same URL
+//   - every other .html page at the root is redirected, noindex, or a search-engine verification file
+//   - index.html keeps one steady title, canonical https://liarhunt.com/, no noindex, no <base>, JSON-LD that parses
+//   - robots.txt allows crawling and names the sitemap
+//   - _redirects only sends visitors to pages that exist
+//   - every local href/src in the root .html pages points at a file that exists (or a redirect)
+// Exit code 1 = a problem: don't push until it passes.
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SITE = "https://liarhunt.com/";
+// The home title is for search and AI answer engines; keep it story-free (SEO decision 2026-11-28).
+// To change it on purpose, change it here and in index.html together.
+const HOME_TITLE = "LiarHunt: Free Online Detective Game | One Crime a Week";
+
+let problems = 0;
+const fail = (where, msg) => { problems++; console.log(`✗ ${where}: ${msg}`); };
+const read = (f) => readFileSync(join(root, f), "utf8");
+
+// _redirects: "from to [status]"
+const redirects = {};
+if (existsSync(join(root, "_redirects"))) {
+  read("_redirects").split(/\r?\n/).forEach((l) => {
+    const t = l.trim();
+    if (!t || t.startsWith("#")) return;
+    const [from, to, status] = t.split(/\s+/);
+    redirects[from] = { to, status: status || "302" };
+  });
+}
+const isAway = (path) => redirects[path] && redirects[path].status !== "200" && redirects[path].to !== path;
+const fileFor = (path) => {
+  if (redirects[path] && redirects[path].status === "200") path = redirects[path].to;
+  return path === "/" ? "index.html" : decodeURIComponent(path.replace(/^\//, ""));
+};
+Object.entries(redirects).forEach(([from, r]) => {
+  const target = r.to.split(/[?#]/)[0];
+  if (/^https?:/.test(target) || from.includes("*") || target.includes(":")) return;
+  if (!existsSync(join(root, fileFor(target)))) fail("_redirects", `${from} goes to ${r.to}, which doesn't exist`);
+});
+
+const noindex = (html) => /<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html);
+const canonicalOf = (html) => { const m = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i); return m ? m[1] : null; };
+
+// sitemap.xml
+const sitemapUrls = [];
+if (!existsSync(join(root, "sitemap.xml"))) fail("sitemap.xml", "missing");
+else {
+  const xml = read("sitemap.xml");
+  [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].forEach((m) => sitemapUrls.push(m[1].trim()));
+  if (!sitemapUrls.length) fail("sitemap.xml", "lists no pages");
+  sitemapUrls.forEach((u) => {
+    if (!u.startsWith(SITE)) { fail("sitemap.xml", `${u} isn't on ${SITE}`); return; }
+    const path = "/" + u.slice(SITE.length);
+    if (/[?#]/.test(path)) fail("sitemap.xml", `${u} has a query or #: list plain pages only`);
+    if (isAway(path)) { fail("sitemap.xml", `${u} redirects away (${redirects[path].to}); take it out of the sitemap`); return; }
+    const f = fileFor(path);
+    if (!existsSync(join(root, f))) { fail("sitemap.xml", `${u} has no file ${f} (it would 404)`); return; }
+    const html = read(f);
+    if (noindex(html)) fail("sitemap.xml", `${u} is noindex; a sitemap page must be indexable`);
+    const can = canonicalOf(html);
+    if (can && can !== u) fail(f, `canonical is ${can} but the sitemap lists ${u}`);
+  });
+  if (sitemapUrls.indexOf(SITE) < 0) fail("sitemap.xml", "doesn't list the home page");
+}
+
+// Every root .html page: in the sitemap, redirected away, noindex, or a verification file.
+const htmlFiles = readdirSync(root).filter((f) => f.endsWith(".html"));
+htmlFiles.forEach((f) => {
+  const path = "/" + f, url = SITE + (f === "index.html" ? "" : f);
+  if (f === "404.html" || /^google[0-9a-f]+\.html$/.test(f)) return;
+  if (sitemapUrls.indexOf(url) >= 0 || isAway(path)) return;
+  if (!noindex(read(f))) fail(f, "isn't in sitemap.xml, isn't redirected and isn't noindex: search engines will index a page nobody links to. Add it to the sitemap, redirect it in _redirects, or add <meta name=\"robots\" content=\"noindex\">");
+});
+
+// index.html
+{
+  const html = read("index.html");
+  const title = (html.match(/<title>([^<]*)<\/title>/i) || [])[1];
+  if (title !== HOME_TITLE) fail("index.html", `<title> is "${title}", expected "${HOME_TITLE}" (keep the home title steady; story names go in og:title only)`);
+  if (canonicalOf(html) !== SITE) fail("index.html", `canonical must be ${SITE}`);
+  if (noindex(html)) fail("index.html", "has noindex: the home page would drop out of Google");
+  if (/<base\s/i.test(html)) fail("index.html", "has a <base> tag: it breaks the CrazyGames/itch builds and relative links");
+  if (!/<meta[^>]+name=["']description["']/i.test(html)) fail("index.html", "has no meta description");
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].forEach((m, i) => {
+    try { JSON.parse(m[1]); } catch (e) { fail("index.html", `JSON-LD block ${i + 1} doesn't parse: ${e.message}`); }
+  });
+}
+
+// robots.txt
+if (!existsSync(join(root, "robots.txt"))) fail("robots.txt", "missing");
+else {
+  const r = read("robots.txt");
+  if (/^Disallow:\s*\/\s*$/im.test(r)) fail("robots.txt", "blocks the whole site");
+  if (!/^Sitemap:\s*https:\/\/liarhunt\.com\/sitemap\.xml/im.test(r)) fail("robots.txt", "doesn't name https://liarhunt.com/sitemap.xml");
+}
+
+// Local links in the root pages
+htmlFiles.forEach((f) => {
+  const html = read(f).replace(/<!--[\s\S]*?-->/g, "");
+  [...html.matchAll(/\s(?:href|src)=["']([^"']+)["']/g)].forEach((m) => {
+    let u = m[1];
+    if (/^(https?:|mailto:|tel:|data:|javascript:|#|\/\/)/i.test(u) || u.includes("${")) return;
+    u = u.split(/[?#]/)[0];
+    if (!u) return;
+    const path = u.startsWith("/") ? u : "/" + u;
+    if (redirects[path]) return;
+    const fileish = fileFor(path);
+    if (!existsSync(join(root, fileish)) && !existsSync(join(root, fileish, "index.html"))) fail(f, `links to ${m[1]}, which doesn't exist (404)`);
+  });
+});
+
+console.log(problems ? `${problems} problem(s). Fix them before pushing.` : `Site check passed: ${sitemapUrls.length} sitemap page(s), ${htmlFiles.length} html file(s), ${Object.keys(redirects).length} redirect rule(s).`);
+process.exit(problems ? 1 : 0);

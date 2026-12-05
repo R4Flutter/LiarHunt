@@ -574,7 +574,10 @@
 
   function onSpot(n, i, k) {
     var s = stepOf(n, i), p = C(n), x = s.spots[k];
-    p.seen = p.seen || []; if (p.seen.indexOf(i + ":" + k) < 0) p.seen.push(i + ":" + k);
+    p.seen = p.seen || [];
+    // The first tap in a chapter's scene: tells "opened and left" apart from "tried and got stuck" (GA4, 2026-12-05).
+    if (!p.seen.length) track("first_tap", { chapter: n, step: +i, seconds: p.started ? Math.round((Date.now() - p.started) / 1000) : 0, clue: !!x.gives });
+    if (p.seen.indexOf(i + ":" + k) < 0) p.seen.push(i + ":" + k);
     var scene = $("#scene" + i), btn = scene.querySelectorAll(".spot")[k];
     // magnifier lens over the spot
     $$(".lens", scene).forEach(function (l) { l.remove(); });

@@ -1,0 +1,20 @@
+# Runs every LiarHunt check (tools/check-all.mjs) on each push and pull request.
+# A red X here means: don't merge. Cloudflare still deploys whatever reaches main, so stories go in through a
+# pull request and are merged only when this is green (tools/story-kit/README.md, step 5).
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/check-all.mjs
