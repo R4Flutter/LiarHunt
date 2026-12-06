@@ -220,7 +220,8 @@ const out = [["cases.html", listPage()], ...stories.map((s) => [`cases/${s.st.id
 let stale = 0;
 out.forEach(([f, html]) => {
   const path = join(root, f);
-  const same = existsSync(path) && readFileSync(path, "utf8") === html;
+  // Git on Windows may check the pages out with CRLF line endings: compare the text, not the line endings.
+  const same = existsSync(path) && readFileSync(path, "utf8").replace(/\r\n/g, "\n") === html;
   if (CHECK) { if (!same) { stale++; console.log(`✗ ${f} is ${existsSync(path) ? "out of date" : "missing"}: run node tools/build-case-pages.mjs`); } return; }
   if (same) return;
   mkdirSync(dirname(path), { recursive: true });
