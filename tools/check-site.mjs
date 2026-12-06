@@ -8,8 +8,10 @@
 //   - robots.txt allows crawling and names the sitemap
 //   - _redirects only sends visitors to pages that exist
 //   - every local href/src in the root .html pages points at a file that exists (or a redirect)
+//   - the case pages (cases.html, cases/<id>.html) are up to date with the story files and listed in the sitemap
 // Exit code 1 = a problem: don't push until it passes.
 import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -70,7 +72,8 @@ else {
 }
 
 // Every root .html page: in the sitemap, redirected away, noindex, or a verification file.
-const htmlFiles = readdirSync(root).filter((f) => f.endsWith(".html"));
+const htmlFiles = readdirSync(root).filter((f) => f.endsWith(".html"))
+  .concat(existsSync(join(root, "cases")) ? readdirSync(join(root, "cases")).filter((f) => f.endsWith(".html")).map((f) => "cases/" + f) : []);
 htmlFiles.forEach((f) => {
   const path = "/" + f, url = SITE + (f === "index.html" ? "" : f);
   if (f === "404.html" || /^google[0-9a-f]+\.html$/.test(f)) return;
@@ -114,6 +117,12 @@ htmlFiles.forEach((f) => {
     if (!existsSync(join(root, fileish)) && !existsSync(join(root, fileish, "index.html"))) fail(f, `links to ${m[1]}, which doesn't exist (404)`);
   });
 });
+
+// Case pages (tools/build-case-pages.mjs): one per story, rebuilt when a story ships or the live story changes.
+{
+  const r = spawnSync(process.execPath, [join(root, "tools", "build-case-pages.mjs"), "--check"], { encoding: "utf8" });
+  if (r.status !== 0) fail("cases/", (r.stdout || r.stderr).trim().split("\n").join(" | "));
+}
 
 console.log(problems ? `${problems} problem(s). Fix them before pushing.` : `Site check passed: ${sitemapUrls.length} sitemap page(s), ${htmlFiles.length} html file(s), ${Object.keys(redirects).length} redirect rule(s).`);
 process.exit(problems ? 1 : 0);

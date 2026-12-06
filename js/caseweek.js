@@ -214,12 +214,12 @@
     var html = bar(logoBtn()) +
       '<main id="main" class="view">' +
       '<section class="hero" aria-labelledby="story-title" data-torch' + torchAt() + '><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture><span class="torch" aria-hidden="true"></span>' +
-      '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join("") + '</h1>' +
+      '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join(" ") + '</h1>' +
       '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>" + (LIB ? "A past case. Play it at your own pace; it doesn&rsquo;t touch your streak." : "One chapter a day. Find the liar, prove it, close the case.") + "</b></p>" +
       '<div class="today-card">' + card + "</div></div></section>" + tape() +
       '<div class="wrap">' + weekStrip() + (LIB ? "" : shelf()) + record() + lineup() + notebook() + howTo() + ABOUT + "</div>" +
       '<footer class="foot"><div class="wrap foot-in"><p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>' +
-      '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span>' + (LIB ? '<a href="' + HOME_URL + '">This week&rsquo;s case</a> &middot; ' : "") + '<a href="how-to-play.html">How to play</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
+      '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span>' + (LIB ? '<a href="' + HOME_URL + '">This week&rsquo;s case</a> &middot; ' : "") + '<a href="cases.html">All cases</a> &middot; <a href="how-to-play.html">How to play</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
       "</main>";
     app.innerHTML = html;
     document.title = LIB ? "LiarHunt: " + ST.title + ", a past case" : HOME_TITLE;

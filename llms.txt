@@ -10,10 +10,14 @@
 - Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
 - Missed days: every unsealed chapter stays open. Earlier stories move to "Past cases" on the home page.
 - Progress is saved in the player's browser on that device.
+- Who it suits: players who like daily puzzle games, whodunits and murder mysteries, logic and deduction puzzles, and games where you cross-examine witnesses and catch a contradiction.
+- How it differs from logic-grid mysteries: each case is a story with characters, a scene to search and statements to break with evidence, not a grid to fill in.
 
 ## Pages
 
 - [Play this week's case](https://liarhunt.com/): the game's home page.
+- [Every case](https://liarhunt.com/cases.html): every story so far, with its setting and suspects. Past cases stay playable from chapter 1.
+- [The Crown Job](https://liarhunt.com/cases/crown-job.html): the first case, a crown stolen from a museum vault in Mumbai.
 - [How to play](https://liarhunt.com/how-to-play.html): rules, stamps, streaks, tips and FAQ.
 - [Privacy](https://liarhunt.com/privacy.html): what is stored and what is counted.
 
