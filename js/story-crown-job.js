@@ -248,6 +248,7 @@ window.LH_STORY = {
             { q: "Which part of the theft could Ravi not have done on his own?", options: ["Open Vault 3", "Open the old passage", "Lay the crown in crate 7", "Get a copy of card 4471"], answer: 3, clue: "f3" },
             { q: "Why did nobody stop the crown leaving the building?", options: ["The van left before the alarm rang", "Victor had signed crate 7 out as lamps, so nobody opened it", "Noah was away watching the cricket", "Ravi drove the van himself"], answer: 1, clue: "f5" }
           ],
+          epilogueTag: "03:10 AM, Khalapur toll plaza", plannerLabel: "Planned the theft",
           epilogue: "At 3:10 AM police stopped the Pune van at the Khalapur toll plaza. Crate 7 held the silver lamps and, on top, the Peacock Crown. Victor Hale and Ravi Shah were arrested before breakfast.",
           mastermind: "victor",
           summary: "His override printed the copy card. He asked for the old cellar plans, put the cricket on to empty the control room, looped the camera from his own login and signed crate 7 out of the building." }

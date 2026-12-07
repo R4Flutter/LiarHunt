@@ -7,5 +7,8 @@
 window.LH_LIBRARY = [
   { id: "crown-job", file: "js/story-crown-job.js", title: "The Crown Job", tag: "File 48", place: "Sagar Heritage Museum, Mumbai",
     art: "assets/story/crown-job/", thumb: "cover-wide", chapters: 6, ran: "28 Nov to 4 Dec 2026",
-    hook: "The vault alarm rang at 9:30 PM. The Peacock Crown was gone from Vault 3." }
+    hook: "The vault alarm rang at 9:30 PM. The Peacock Crown was gone from Vault 3." },
+  { id: "last-call", file: "js/story-last-call.js", title: "Last Call", tag: "File 49", place: "The Crescent Moon Room, New Orleans",
+    art: "assets/story/last-call/", thumb: "cover-wide", chapters: 6, ran: "7 to 12 Dec 2026",
+    hook: "At 11:40 PM the trumpet stopped. Somebody had put something in Gus Fontaine's water." }
 ];

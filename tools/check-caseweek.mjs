@@ -107,6 +107,8 @@ ST.chapters.forEach((c, ci) => {
         if (missing.length > 1) warn(S, `"who planned it" leaves out ${missing.join(", ")}`);
       }
       if (!s.epilogue || !s.summary) fail(S, "missing epilogue or summary");
+      // The case-closed panel's two story lines (where and when the epilogue happens, what the planner did).
+      if (!s.epilogueTag || !s.plannerLabel) fail(S, "missing epilogueTag or plannerLabel for the case-closed panel");
     } else if (s.type !== "hunch") fail(S, "unknown step type");
   });
   (c.timeline || []).forEach((t) => { if (!/^\d\d:\d\d$/.test(t[0])) fail(W, `timeline time "${t[0]}" isn't HH:MM`); });
