@@ -17,6 +17,7 @@
 
 - [Play this week's case](https://liarhunt.com/): the game's home page.
 - [Every case](https://liarhunt.com/cases.html): every story so far, with its setting and suspects. Past cases stay playable from chapter 1.
+- [Last Call](https://liarhunt.com/cases/last-call.html): the second case, a trumpet player poisoned on stage in a New Orleans jazz club.
 - [The Crown Job](https://liarhunt.com/cases/crown-job.html): the first case, a crown stolen from a museum vault in Mumbai.
 - [How to play](https://liarhunt.com/how-to-play.html): rules, stamps, streaks, tips and FAQ.
 - [Privacy](https://liarhunt.com/privacy.html): what is stored and what is counted.
