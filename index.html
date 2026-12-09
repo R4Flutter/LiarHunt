@@ -86,19 +86,32 @@
       if (/[?&]me=0\b/.test(location.search)) localStorage.removeItem("liarhunt:me");
       me = localStorage.getItem("liarhunt:me") === "1";
     } catch (e) { /* private mode: count as a player */ }
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
-    window.gtag("consent", "default", {
-      ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied",
-      wait_for_update: 500,
-      region: ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
-        "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"]
-    });
-    window.gtag("js", new Date());
-    window.gtag("config", id, me ? { traffic_type: "internal" } : {});
-    var s = document.createElement("script");
-    s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
-    document.head.appendChild(s);
+    // Real players only (GA4 check 2026-12-09: bots from data centres still got through with normal screen sizes).
+    // GA4 starts at the visitor's first real tap, click, key or mouse wheel. Bots that only load the page never
+    // do that, so they are never counted. Game events sent before it wait here and go out once GA4 starts.
+    var waiting = [], started = false, kinds = ["pointerdown", "touchstart", "keydown", "wheel"];
+    window.gtag = function () { waiting.push(arguments); };
+    function start(e) {
+      if (started || (e && e.isTrusted === false)) return;
+      started = true;
+      kinds.forEach(function (k) { removeEventListener(k, start, true); });
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag("consent", "default", {
+        ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied",
+        wait_for_update: 500,
+        region: ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
+          "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"]
+      });
+      window.gtag("js", new Date());
+      window.gtag("config", id, me ? { traffic_type: "internal" } : {});
+      waiting.forEach(function (a) { window.dataLayer.push(a); });
+      waiting = [];
+      var s = document.createElement("script");
+      s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+      document.head.appendChild(s);
+    }
+    kinds.forEach(function (k) { addEventListener(k, start, { capture: true, passive: true }); });
   })(((window.WL_CONFIG || {}).analytics || {}).gaId);
 </script>
 <script src="js/story-last-call.js"></script>
