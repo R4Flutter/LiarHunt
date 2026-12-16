@@ -10,5 +10,8 @@ window.LH_LIBRARY = [
     hook: "The vault alarm rang at 9:30 PM. The Peacock Crown was gone from Vault 3." },
   { id: "last-call", file: "js/story-last-call.js", title: "Last Call", tag: "File 49", place: "The Crescent Moon Room, New Orleans",
     art: "assets/story/last-call/", thumb: "cover-wide", chapters: 6, ran: "7 to 12 Dec 2026",
-    hook: "At 11:40 PM the trumpet stopped. Somebody had put something in Gus Fontaine's water." }
+    hook: "At 11:40 PM the trumpet stopped. Somebody had put something in Gus Fontaine's water." },
+  { id: "whiteout", file: "js/story-whiteout.js", title: "Whiteout", tag: "File 50", place: "Bearclaw Lodge, Telluride, Colorado",
+    art: "assets/story/whiteout/", thumb: "cover-wide", chapters: 6, ran: "14 to 19 Dec 2026",
+    hook: "Check-in for the final closed at 8:30. They found Cass Rowan at 8:50, locked in the snowcat shed." }
 ];
