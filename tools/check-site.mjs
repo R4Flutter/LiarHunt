@@ -8,7 +8,8 @@
 //   - robots.txt allows crawling and names the sitemap
 //   - _redirects only sends visitors to pages that exist
 //   - every local href/src in the root .html pages points at a file that exists (or a redirect)
-//   - the case pages (cases.html, cases/<id>.html) are up to date with the story files and listed in the sitemap
+//   - the case pages (cases.html, cases/<id>.html), llms.txt and the shared header/footer/case-card blocks of the
+//     hand-written pages are up to date (tools/build-case-pages.mjs --check); every page is in the sitemap
 // Exit code 1 = a problem: don't push until it passes.
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -72,8 +73,10 @@ else {
 }
 
 // Every root .html page: in the sitemap, redirected away, noindex, or a verification file.
+// Pages live at the root and in two folders: cases/ (made by tools/build-case-pages.mjs) and guides/ (written by hand).
+const SUBDIRS = ["cases", "guides"];
 const htmlFiles = readdirSync(root).filter((f) => f.endsWith(".html"))
-  .concat(existsSync(join(root, "cases")) ? readdirSync(join(root, "cases")).filter((f) => f.endsWith(".html")).map((f) => "cases/" + f) : []);
+  .concat(...SUBDIRS.map((d) => (existsSync(join(root, d)) ? readdirSync(join(root, d)).filter((f) => f.endsWith(".html")).map((f) => d + "/" + f) : [])));
 htmlFiles.forEach((f) => {
   const path = "/" + f, url = SITE + (f === "index.html" ? "" : f);
   if (f === "404.html" || /^google[0-9a-f]+\.html$/.test(f)) return;
@@ -117,7 +120,9 @@ htmlFiles.forEach((f) => {
     if (/^(https?:|mailto:|tel:|data:|javascript:|#|\/\/)/i.test(u) || u.includes("${")) return;
     u = u.split(/[?#]/)[0];
     if (!u) return;
-    const path = u.startsWith("/") ? u : "/" + u;
+    // A relative link is read from the page's own folder (guides/a.html linking "b.html" means /guides/b.html).
+    const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : "";
+    const path = u.startsWith("/") ? u : new URL(u, "https://x/" + dir).pathname;
     if (redirects[path]) return;
     const fileish = fileFor(path);
     if (!existsSync(join(root, fileish)) && !existsSync(join(root, fileish, "index.html"))) fail(f, `links to ${m[1]}, which doesn't exist (404)`);

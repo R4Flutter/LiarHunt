@@ -170,7 +170,7 @@
     return v.length ? ' style="' + v.join(";") + '"' : "";
   }
   // Plain links to the site's static pages, so people and crawlers can find them from the top of the home page.
-  function nav() { return '<nav class="bar-nav" aria-label="Site"><a href="cases.html">Cases</a><a href="how-to-play.html">How to play</a></nav>'; }
+  function nav() { return '<nav class="bar-nav" aria-label="Site"><a href="cases.html">Cases</a><a href="how-to-play.html">How to play</a><a href="guides.html">Guides</a></nav>'; }
   function logoBtn() { return '<a class="logo" href="#/" aria-label="LiarHunt home"><img src="' + img("logo", "sm") + '" alt="LiarHunt" width="600" height="312"></a>'; }
 
   /* =====================================================================================
@@ -225,7 +225,7 @@
       '<div class="today-card">' + card + "</div></div></section>" + tape() +
       '<div class="wrap">' + weekStrip() + (LIB ? "" : shelf()) + record() + lineup() + notebook() + howTo() + ABOUT + "</div>" +
       '<footer class="foot"><div class="wrap foot-in"><p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>' +
-      '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span>' + (LIB ? '<a href="' + HOME_URL + '">This week&rsquo;s case</a> &middot; ' : "") + '<a href="cases.html">All cases</a> &middot; <a href="how-to-play.html">How to play</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
+      '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span>' + (LIB ? '<a href="' + HOME_URL + '">This week&rsquo;s case</a> &middot; ' : "") + '<a href="cases.html">All cases</a> &middot; <a href="how-to-play.html">How to play</a> &middot; <a href="guides.html">Guides</a> &middot; <a href="about.html">About</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
       "</main>";
     app.innerHTML = html;
     document.title = LIB ? "LiarHunt: " + ST.title + ", a past case" : HOME_TITLE;
@@ -254,7 +254,10 @@
       var mine = (S.past[e.id] && S.past[e.id].ch) || {}, done = Object.keys(mine).filter(function (k) { return mine[k].done; }).length;
       var started = Object.keys(mine).some(function (k) { return mine[k].started; });
       var state = done >= e.chapters ? "Case closed" : done ? done + " of " + e.chapters + " solved" : started ? "In progress" : e.chapters + " chapters";
-      return '<a class="past" href="?' + (DEV ? "dev=1&amp;date=" + DEV + "&amp;" : "") + "case=" + encodeURIComponent(e.id) + '#/"><img src="' + esc(e.art + e.thumb) + '-sm.webp" alt="" loading="lazy"><span class="past-in"><span class="mono">' + esc(e.tag + " · " + e.ran) + "</span><b>" + esc(e.title) + "</b><span>" + esc(e.hook) + '</span><span class="past-state">' + esc(state) + (done >= e.chapters ? "" : " &rarr;") + "</span></span></a>";
+      // The card plays the story; the small link under it opens the story's static page (cast and chapters), so search
+      // engines reach every /cases/<id>.html page straight from the home page (SEO audit 2026-12-17).
+      return '<div class="past-card"><a class="past" href="?' + (DEV ? "dev=1&amp;date=" + DEV + "&amp;" : "") + "case=" + encodeURIComponent(e.id) + '#/"><img src="' + esc(e.art + e.thumb) + '-sm.webp" alt="" loading="lazy"><span class="past-in"><span class="mono">' + esc(e.tag + " · " + e.ran) + "</span><b>" + esc(e.title) + "</b><span>" + esc(e.hook) + '</span><span class="past-state">' + esc(state) + (done >= e.chapters ? "" : " &rarr;") + "</span></span></a>" +
+        '<a class="past-file" href="cases/' + encodeURIComponent(e.id) + '.html">' + esc(e.title) + ": case file &amp; cast</a></div>";
     }).join("");
     return '<section class="sec" aria-labelledby="lib"><div class="sec-h"><h2 id="lib">Past cases</h2><p>Every earlier story, open from chapter 1. Play at your own pace; they don&rsquo;t touch your streak.</p></div><div class="shelf">' + cards + "</div></section>";
   }

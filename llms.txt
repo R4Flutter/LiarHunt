@@ -24,6 +24,16 @@
 ## Pages
 
 - [How to play](https://liarhunt.com/how-to-play.html): rules, stamps, streaks, tips and FAQ.
+- [About LiarHunt](https://liarhunt.com/about.html): who makes it, the fair-play rules every case follows, and a press kit.
+- [Free browser detective games](https://liarhunt.com/browser-detective-games.html): what a detective game in the browser can be, with no download, and the cases you can play now.
+- [Daily detective game](https://liarhunt.com/daily-detective-game.html): how LiarHunt works as a daily habit: one chapter a day, six a week, a streak that forgives a missed day.
+- [Online mystery games](https://liarhunt.com/online-mystery-games.html): a solo murder and crime mystery game online, played chapter by chapter.
+- [Find the liar game](https://liarhunt.com/find-the-liar-game.html): how catching a liar works: a statement that can't be true, broken by evidence.
+- [Guides](https://liarhunt.com/guides.html): solving guides and comparisons with other daily mystery games.
+- [Games like Murdle](https://liarhunt.com/guides/games-like-murdle.html): daily mystery games for Murdle players, with how each one plays.
+- [A Murdle alternative](https://liarhunt.com/guides/murdle-alternative.html): logic grid against cross-examination, and a spoiler-free look at a LiarHunt chapter.
+- [Daily mystery alternatives to Wordle](https://liarhunt.com/guides/daily-mystery-alternatives-to-wordle.html): short daily games for people who like Wordle but want a crime to solve.
+- [How to catch contradictions without a grid](https://liarhunt.com/guides/how-to-catch-contradictions-without-a-grid.html): anchor times, cross-check records and break a claim with two pieces of evidence.
 - [Privacy](https://liarhunt.com/privacy.html): what is stored and what is counted.
 
 ## Links

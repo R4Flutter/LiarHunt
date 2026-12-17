@@ -26,7 +26,6 @@
 <link rel="stylesheet" href="/css/caseweek.css">
 <style>
   .case-cover { display: block; width: 100%; height: auto; border: var(--edge) solid var(--ink); margin: 8px 0 28px; }
-  .case-meta { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mist); margin-bottom: 10px; }
   .case-people { list-style: none; padding: 0; display: grid; gap: 14px; }
   .case-people li { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; }
   .case-people img { width: 72px; height: 72px; object-fit: cover; object-position: top; border: 2px solid var(--ink); background: var(--night-line); }
@@ -39,12 +38,15 @@
 </head>
 <body>
 <a class="sr" href="#main">Skip to the case</a>
+<!-- SITE-HEADER: written by tools/build-case-pages.mjs, edit it there -->
 <header class="bar">
   <div class="wrap bar-in">
     <a class="logo" href="/" aria-label="LiarHunt home"><img src="/assets/story/crown-job/logo-sm.webp" alt="LiarHunt" width="600" height="312"></a>
-    <a class="btn red small" href="/" style="margin-left:auto">Play today</a>
+    <nav class="bar-nav" aria-label="Site"><a href="/cases.html">Cases</a><a href="/how-to-play.html">How to play</a><a href="/guides.html">Guides</a></nav>
+    <a class="btn red small bar-play" href="/">Play<span class="bar-play-more"> today</span></a>
   </div>
 </header>
+<!-- /SITE-HEADER -->
 
 <main id="main" class="wrap doc">
   <p class="case-meta">LiarHunt case &middot; File 49 &middot; The Crescent Moon Room, New Orleans</p>
@@ -65,26 +67,47 @@
 
   <h2>The chapters</h2>
   <ol class="steps">
-    <li><b>Chapter 1: The Wrong Glass.</b> Gus drank from a glass nobody remembers pouring.</li>
-    <li><b>Chapter 2: The Dressing Room.</b> Somebody read Gus's letter before he could.</li>
-    <li><b>Chapter 3: Forty Seconds of Dark.</b> The lights went out at 11:07. Nothing in the show called for it.</li>
-    <li><b>Chapter 4: The Stage Door.</b> The alley camera saw someone go in with one glass.</li>
-    <li><b>Chapter 5: The Fan's Photo.</b> A fan took one photo at 11:06. Look at the corner.</li>
-    <li><b>Chapter 6: Last Call.</b> Close the case.</li>
+    <li><b>Chapter 1, Monday: The Wrong Glass.</b> Gus drank from a glass nobody remembers pouring.<br><span class="skill-note">Skill practised: <b>Spot the change.</b> Learn the routine first. Then look for what is different tonight.</span></li>
+    <li><b>Chapter 2, Tuesday: The Dressing Room.</b> Somebody read Gus's letter before he could.<br><span class="skill-note">Skill practised: <b>Place and access.</b> Check who could get where. A small object can put a person in a room.</span></li>
+    <li><b>Chapter 3, Wednesday: Forty Seconds of Dark.</b> The lights went out at 11:07. Nothing in the show called for it.<br><span class="skill-note">Skill practised: <b>Read the log.</b> Machines keep honest times. Hold every claim against the record.</span></li>
+    <li><b>Chapter 4, Thursday: The Stage Door.</b> The alley camera saw someone go in with one glass.<br><span class="skill-note">Skill practised: <b>Time window.</b> Pin each claim to a time, then ask who could be where in that minute.</span></li>
+    <li><b>Chapter 5, Friday: The Fan's Photo.</b> A fan took one photo at 11:06. Look at the corner.<br><span class="skill-note">Skill practised: <b>Sequence.</b> Put the events in order, then ask what each minute allows.</span></li>
+    <li><b>Chapter 6, Saturday: Last Call.</b> Close the case.<br><span class="skill-note">Skill practised: <b>Join the dots.</b> Every answer joins at least two notes. Rule out each wrong option with a fact.</span></li>
   </ol>
 
   <h2>How a case plays</h2>
-  <p>LiarHunt is a free detective game in your web browser. In each chapter you search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. Each chapter takes about six minutes, and the case builds to a final report. It works on phones and computers, with nothing to download and no account. <a href="/how-to-play.html">Full rules</a>.</p>
+  <p>LiarHunt is a free detective game in your web browser. In each chapter you search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. Each chapter takes about six minutes, and the case builds to a final report. It works on phones and computers, with nothing to download and no account. <a href="/how-to-play.html">Full rules</a>, or <a href="/guides/how-to-catch-contradictions-without-a-grid.html">how to catch a contradiction without a grid</a>.</p>
 
   <p><a class="btn red" href="/?case=last-call">Play Last Call <span class="arr">&rarr;</span></a></p>
-  <p><a href="/cases.html">See every LiarHunt case</a></p>
+
+  <h2>Related cases</h2>
+  <ul class="case-cards">
+    <li class="case-card">
+      <a href="/cases/whiteout.html"><img src="/assets/story/whiteout/cover-wide-sm.webp" alt="Dawn after the blizzard: a steel snowcat shed on the slope, its door half open, a cut padlock and a red beanie on the step." width="1024" height="576" loading="lazy"></a>
+      <p class="case-meta">File 50 &middot; Colorado &middot; this week</p>
+      <h3><a href="/cases/whiteout.html">Whiteout</a></h3>
+      <p>At 6:40 AM Cass Rowan's bed was empty, and check-in for her final closed at 8:30. They found her at 8:50, locked in the snowcat shed.</p>
+      <p><a class="btn red small" href="/">Play this week's case</a></p>
+    </li>
+    <li class="case-card">
+      <a href="/cases/crown-job.html"><img src="/assets/story/crown-job/cover-wide-sm.webp" alt="Vault 3 at night: an empty glass case on a red cushion, the vault door open." width="1280" height="707" loading="lazy"></a>
+      <p class="case-meta">File 48 &middot; Mumbai</p>
+      <h3><a href="/cases/crown-job.html">The Crown Job</a></h3>
+      <p>At 9:30 PM the vault alarm rang. The Peacock Crown was gone from Vault 3.</p>
+      <p><a class="btn red small" href="/?case=crown-job">Play The Crown Job</a></p>
+    </li>
+  </ul>
+  <p><a href="/cases.html">See every LiarHunt case</a> &middot; <a href="/find-the-liar-game.html">More on the find-the-liar game</a> &middot; <a href="/guides.html">Guides</a></p>
 </main>
 
+<!-- SITE-FOOTER: written by tools/build-case-pages.mjs, edit it there -->
 <footer class="foot">
   <div class="wrap foot-in">
     <p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>
-    <div class="foot-meta"><img src="/assets/story/crown-job/logo-sm.webp" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span><a href="/">Today's chapter</a> &middot; <a href="/cases.html">All cases</a> &middot; <a href="/how-to-play.html">How to play</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="https://www.instagram.com/liarhuntgame/" target="_blank" rel="noopener">Instagram</a> &middot; <a href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">Discord</a></span></div>
+    <div class="foot-meta"><img src="/assets/story/crown-job/logo-sm.webp" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span><a href="/">Today's chapter</a> &middot; <a href="/cases.html">All cases</a> &middot; <a href="/how-to-play.html">How to play</a> &middot; <a href="/guides.html">Guides</a> &middot; <a href="/about.html">About</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="https://www.instagram.com/liarhuntgame/" target="_blank" rel="noopener">Instagram</a> &middot; <a href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">Discord</a></span></div>
+    <p class="foot-more">More ways in: <a href="/browser-detective-games.html">Browser detective games</a> &middot; <a href="/daily-detective-game.html">Daily detective game</a> &middot; <a href="/online-mystery-games.html">Online mystery games</a> &middot; <a href="/find-the-liar-game.html">Find the liar game</a></p>
   </div>
 </footer>
+<!-- /SITE-FOOTER -->
 </body>
 </html>

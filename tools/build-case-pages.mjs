@@ -1,6 +1,7 @@
 // Builds one plain-HTML page per LiarHunt story (cases/<id>.html), the list of every case (cases.html) and llms.txt.
 //   node tools/build-case-pages.mjs           write the pages
 //   node tools/build-case-pages.mjs --check   only report pages that are missing or out of date (exit 1)
+// It also keeps the shared header, footer and case cards of the hand-written pages in step (see SITE_HEADER below).
 //
 // Why (SEO/GEO audit 2026-12-06): the game itself is one JavaScript page, and its chapters live behind #/ch/<n>
 // links that search engines and AI answer engines can't follow, so the whole site was three indexable pages.
@@ -11,7 +12,7 @@
 // Then list any new page in sitemap.xml. llms.txt is written here too, so its case list never falls behind
 // (SEO audit 2026-12-17: it still lacked Whiteout); its other pages are listed in LLMS_PAGES below. Pages live at /cases/<id>.html because the host serves exact files only
 // (wrangler.jsonc: html_handling "none"), so /case/<id>/ folders would 404.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -58,11 +59,62 @@ const stories = files.map((file) => {
 stories.sort((a, b) => (a.first < b.first ? 1 : -1));
 
 const city = (place) => String(place).split(",").pop().trim();
-const art = (st, name) => `/${st.art}${name}`;
 const playUrl = (s) => (s.live ? "/" : `/?case=${encodeURIComponent(s.st.id)}`);
 const ogImage = (st) => (existsSync(join(root, st.art, "og.jpg")) ? SITE + st.art + "og.jpg" : SITE + "assets/icon-512.png");
 const when = (s) => s.entry.ran || `${longDate(s.first)} to ${longDate(s.last)}`;
 const ld = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>`;
+
+// The date the live story's page is built for: chapters dated on or before it are listed (titles, teasers and skills
+// only, never answers). Chapters unseal at midnight on each player's clock; the home page already shows tomorrow's
+// teaser, so a title listed a few hours early for players further west gives nothing away.
+const pad2 = (n) => String(n).padStart(2, "0");
+const isoDay = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const TODAY = isoDay(new Date());
+const TOMORROW = isoDay(new Date(Date.now() + 864e5));
+
+/* ---------- shared header, footer and case cards ----------
+   Every page outside the game uses the same header and footer. Hand-written pages (how-to-play, privacy, 404, about,
+   the landing pages, the guides) mark them with <!-- SITE-HEADER -->…<!-- /SITE-HEADER --> and
+   <!-- SITE-FOOTER -->…<!-- /SITE-FOOTER -->, and <!-- CASE-CARDS -->…<!-- /CASE-CARDS --> for a list of playable cases:
+   this script rewrites those blocks, so a new page or a new case shows up everywhere at once. */
+const LOGO = "/assets/story/crown-job/logo-sm.webp";
+const SITE_HEADER = `<!-- SITE-HEADER: written by tools/build-case-pages.mjs, edit it there -->
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="logo" href="/" aria-label="LiarHunt home"><img src="${LOGO}" alt="LiarHunt" width="600" height="312"></a>
+    <nav class="bar-nav" aria-label="Site"><a href="/cases.html">Cases</a><a href="/how-to-play.html">How to play</a><a href="/guides.html">Guides</a></nav>
+    <a class="btn red small bar-play" href="/">Play<span class="bar-play-more"> today</span></a>
+  </div>
+</header>
+<!-- /SITE-HEADER -->`;
+const SITE_FOOTER = `<!-- SITE-FOOTER: written by tools/build-case-pages.mjs, edit it there -->
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>
+    <div class="foot-meta"><img src="${LOGO}" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span><a href="/">Today's chapter</a> &middot; <a href="/cases.html">All cases</a> &middot; <a href="/how-to-play.html">How to play</a> &middot; <a href="/guides.html">Guides</a> &middot; <a href="/about.html">About</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="https://www.instagram.com/liarhuntgame/" target="_blank" rel="noopener">Instagram</a> &middot; <a href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">Discord</a></span></div>
+    <p class="foot-more">More ways in: <a href="/browser-detective-games.html">Browser detective games</a> &middot; <a href="/daily-detective-game.html">Daily detective game</a> &middot; <a href="/online-mystery-games.html">Online mystery games</a> &middot; <a href="/find-the-liar-game.html">Find the liar game</a></p>
+  </div>
+</footer>
+<!-- /SITE-FOOTER -->`;
+
+// One card per case: cover, file and place, title, hook, a Play button into the game and a link to the case page.
+function caseCard(s, lazy = true) {
+  const { st } = s;
+  const cover = `${st.art}${st.cover.wide}-sm.webp`;
+  const size = webpSize(cover);
+  return `    <li class="case-card">
+      <a href="/cases/${st.id}.html"><img src="/${esc(cover)}" alt="${esc(st.cover.alt)}" width="${size.w}" height="${size.h}"${lazy ? ' loading="lazy"' : ""}></a>
+      <p class="case-meta">${esc(st.file)} &middot; ${esc(city(st.place))}${s.live ? " &middot; this week" : ""}</p>
+      <h3><a href="/cases/${st.id}.html">${esc(st.title)}</a></h3>
+      <p>${esc(st.hook)}</p>
+      <p><a class="btn red small" href="${playUrl(s)}">${s.live ? "Play this week's case" : `Play ${esc(st.title)}`}</a></p>
+    </li>`;
+}
+const CASE_CARDS = () => `<!-- CASE-CARDS: written by tools/build-case-pages.mjs from the story files -->
+  <ul class="case-cards">
+${stories.map((s) => caseCard(s)).join("\n")}
+  </ul>
+  <!-- /CASE-CARDS -->`;
 
 function head({ title, description, url, image, type, jsonld }) {
   return `<!doctype html>
@@ -92,7 +144,6 @@ ${jsonld.map(ld).join("\n")}
 <link rel="stylesheet" href="/css/caseweek.css">
 <style>
   .case-cover { display: block; width: 100%; height: auto; border: var(--edge) solid var(--ink); margin: 8px 0 28px; }
-  .case-meta { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mist); margin-bottom: 10px; }
   .case-people { list-style: none; padding: 0; display: grid; gap: 14px; }
   .case-people li { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; }
   .case-people img { width: 72px; height: 72px; object-fit: cover; object-position: top; border: 2px solid var(--ink); background: var(--night-line); }
@@ -105,22 +156,12 @@ ${jsonld.map(ld).join("\n")}
 </head>
 <body>
 <a class="sr" href="#main">Skip to the case</a>
-<header class="bar">
-  <div class="wrap bar-in">
-    <a class="logo" href="/" aria-label="LiarHunt home"><img src="/assets/story/crown-job/logo-sm.webp" alt="LiarHunt" width="600" height="312"></a>
-    <a class="btn red small" href="/" style="margin-left:auto">Play today</a>
-  </div>
-</header>
+${SITE_HEADER}
 `;
 }
 
 const foot = `
-<footer class="foot">
-  <div class="wrap foot-in">
-    <p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>
-    <div class="foot-meta"><img src="/assets/story/crown-job/logo-sm.webp" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span><a href="/">Today's chapter</a> &middot; <a href="/cases.html">All cases</a> &middot; <a href="/how-to-play.html">How to play</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="https://www.instagram.com/liarhuntgame/" target="_blank" rel="noopener">Instagram</a> &middot; <a href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">Discord</a></span></div>
-  </div>
-</footer>
+${SITE_FOOTER}
 </body>
 </html>
 `;
@@ -129,7 +170,8 @@ function crumbs(list) {
   return { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: list.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) };
 }
 
-function casePage(s) {
+// asOf: the live story lists its chapters dated on or before this day (YYYY-MM-DD). Past stories list them all.
+function casePage(s, asOf = TODAY) {
   const { st } = s;
   const url = `${SITE}cases/${st.id}.html`;
   const people = Object.keys(st.people).map((k) => st.people[k]);
@@ -137,14 +179,21 @@ function casePage(s) {
   const size = webpSize(cover);
   const title = `${st.title}: Free Detective Mystery Game in ${city(st.place)} | LiarHunt`;
   const description = `${st.hook} ${people.length} suspects, ${st.chapters.length} chapters. Search the scene, catch the liar and prove it. Free in your browser, no download.`;
-  // A story still running shows only its first chapter: later chapters unseal one a day in the game.
-  const shown = s.live ? st.chapters.slice(0, 1) : st.chapters;
-  const chapters = shown.map((c) => `    <li><b>Chapter ${c.n}: ${esc(c.title)}.</b> ${esc(c.teaser)}</li>`).join("\n");
-  const rest = s.live && st.chapters.length > 1
-    ? `\n  <p>Chapters 2 to ${st.chapters.length} unseal one a day in the game, at midnight on your own clock. Every chapter that has unsealed stays open, so you can catch up.</p>` : "";
+  // A story still running lists the chapters that have unsealed (always chapter 1); the rest unseal one a day in the game.
+  const shown = s.live ? st.chapters.filter((c, i) => i === 0 || c.date <= asOf) : st.chapters;
+  const chapters = shown.map((c) => `    <li><b>Chapter ${c.n}, ${esc(c.day)}: ${esc(c.title)}.</b> ${esc(c.teaser)}${c.skill ? `<br><span class="skill-note">Skill practised: <b>${esc(c.skill.name)}.</b> ${esc(c.skill.tip)}</span>` : ""}</li>`).join("\n");
+  const left = st.chapters.length - shown.length;
+  const rest = s.live && left > 0
+    ? `\n  <p>${left === 1 ? `Chapter ${st.chapters.length} unseals` : `Chapters ${shown.length + 1} to ${st.chapters.length} unseal one a day`} in the game, at midnight on your own clock. Every chapter that has unsealed stays open, so you can catch up.</p>` : "";
   const status = s.live
     ? `The case runs ${esc(when(s))}, one chapter a day. A new chapter unseals at midnight on your own clock.`
     : `A past case. It ran ${esc(when(s))}, and every chapter is open: play it from chapter 1 at your own pace.`;
+  const others = stories.filter((o) => o !== s).slice(0, 3);
+  const related = others.length ? `
+  <h2>Related cases</h2>
+  <ul class="case-cards">
+${others.map((o) => caseCard(o)).join("\n")}
+  </ul>` : "";
   const jsonld = [
     {
       "@context": "https://schema.org", "@type": "WebPage", "@id": url, url, name: `${st.title}, a LiarHunt detective case`,
@@ -174,10 +223,11 @@ ${chapters}
   </ol>${rest}
 
   <h2>How a case plays</h2>
-  <p>LiarHunt is a free detective game in your web browser. In each chapter you search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. Each chapter takes about six minutes, and the case builds to a final report. It works on phones and computers, with nothing to download and no account. <a href="/how-to-play.html">Full rules</a>.</p>
+  <p>LiarHunt is a free detective game in your web browser. In each chapter you search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. Each chapter takes about six minutes, and the case builds to a final report. It works on phones and computers, with nothing to download and no account. <a href="/how-to-play.html">Full rules</a>, or <a href="/guides/how-to-catch-contradictions-without-a-grid.html">how to catch a contradiction without a grid</a>.</p>
 
   <p><a class="btn red" href="${playUrl(s)}">Play ${esc(st.title)} <span class="arr">&rarr;</span></a></p>
-  <p><a href="/cases.html">See every LiarHunt case</a></p>
+${related}
+  <p><a href="/cases.html">See every LiarHunt case</a> &middot; <a href="/find-the-liar-game.html">More on the find-the-liar game</a> &middot; <a href="/guides.html">Guides</a></p>
 </main>
 ` + foot;
 }
@@ -221,6 +271,16 @@ ${items}
 // Site pages other than the cases, in the order they are listed. Add a page here when it goes in sitemap.xml.
 const LLMS_PAGES = [
   ["How to play", "how-to-play.html", "rules, stamps, streaks, tips and FAQ."],
+  ["About LiarHunt", "about.html", "who makes it, the fair-play rules every case follows, and a press kit."],
+  ["Free browser detective games", "browser-detective-games.html", "what a detective game in the browser can be, with no download, and the cases you can play now."],
+  ["Daily detective game", "daily-detective-game.html", "how LiarHunt works as a daily habit: one chapter a day, six a week, a streak that forgives a missed day."],
+  ["Online mystery games", "online-mystery-games.html", "a solo murder and crime mystery game online, played chapter by chapter."],
+  ["Find the liar game", "find-the-liar-game.html", "how catching a liar works: a statement that can't be true, broken by evidence."],
+  ["Guides", "guides.html", "solving guides and comparisons with other daily mystery games."],
+  ["Games like Murdle", "guides/games-like-murdle.html", "daily mystery games for Murdle players, with how each one plays."],
+  ["A Murdle alternative", "guides/murdle-alternative.html", "logic grid against cross-examination, and a spoiler-free look at a LiarHunt chapter."],
+  ["Daily mystery alternatives to Wordle", "guides/daily-mystery-alternatives-to-wordle.html", "short daily games for people who like Wordle but want a crime to solve."],
+  ["How to catch contradictions without a grid", "guides/how-to-catch-contradictions-without-a-grid.html", "anchor times, cross-check records and break a claim with two pieces of evidence."],
   ["Privacy", "privacy.html", "what is stored and what is counted."]
 ];
 const ordinal = (n) => ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][n - 1] || `case ${n}`;
@@ -261,17 +321,47 @@ ${LLMS_PAGES.map(([name, f, what]) => `- [${name}](${SITE}${f}): ${what}`).join(
 `;
 }
 
+// Generated files. The live story's page depends on the date, so --check also accepts it as built on any earlier day
+// of the story, or for tomorrow (a page built in India can be a day ahead of GitHub's clock): it only fails when the
+// page doesn't match any of those, and notes when a rebuild would list a newly unsealed chapter.
 const out = [["cases.html", listPage()], ...stories.map((s) => [`cases/${s.st.id}.html`, casePage(s)]), ["llms.txt", llmsTxt()]];
+const variants = {};
+stories.filter((s) => s.live).forEach((s) => {
+  variants[`cases/${s.st.id}.html`] = s.st.chapters.map((c) => c.date).filter((d) => d <= TOMORROW).map((d) => casePage(s, d));
+});
+
+// Hand-written pages: rewrite their SITE-HEADER, SITE-FOOTER and CASE-CARDS blocks.
+const BLOCKS = [
+  [/<!-- SITE-HEADER[\s\S]*?<!-- \/SITE-HEADER -->/g, SITE_HEADER],
+  [/<!-- SITE-FOOTER[\s\S]*?<!-- \/SITE-FOOTER -->/g, SITE_FOOTER],
+  [/<!-- CASE-CARDS[\s\S]*?<!-- \/CASE-CARDS -->/g, CASE_CARDS()]
+];
+const generated = new Set(out.map(([f]) => f));
+const handPages = readdirSync(root).filter((f) => f.endsWith(".html"))
+  .concat(existsSync(join(root, "guides")) ? readdirSync(join(root, "guides")).filter((f) => f.endsWith(".html")).map((f) => "guides/" + f) : [])
+  .filter((f) => !generated.has(f) && f !== "index.html");
+handPages.forEach((f) => {
+  const text = read(f).replace(/\r\n/g, "\n");
+  if (!/<!-- (SITE-HEADER|SITE-FOOTER|CASE-CARDS)/.test(text)) return;
+  out.push([f, BLOCKS.reduce((t, [re, html]) => t.replace(re, () => html), text)]);
+});
+
 let stale = 0;
 out.forEach(([f, html]) => {
   const path = join(root, f);
   // Git on Windows may check the pages out with CRLF line endings: compare the text, not the line endings.
-  const same = existsSync(path) && readFileSync(path, "utf8").replace(/\r\n/g, "\n") === html;
-  if (CHECK) { if (!same) { stale++; console.log(`✗ ${f} is ${existsSync(path) ? "out of date" : "missing"}: run node tools/build-case-pages.mjs`); } return; }
+  const now = existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : null;
+  const same = now === html;
+  if (CHECK) {
+    if (same) return;
+    if (now !== null && (variants[f] || []).indexOf(now) >= 0) { console.log(`note: ${f} lists fewer chapters than have unsealed; run node tools/build-case-pages.mjs to add them`); return; }
+    stale++; console.log(`✗ ${f} is ${now === null ? "missing" : "out of date"}: run node tools/build-case-pages.mjs`);
+    return;
+  }
   if (same) return;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, html);
   console.log(`wrote ${f}`);
 });
-if (CHECK) { console.log(stale ? `${stale} case page(s) need rebuilding.` : `Case pages up to date (${out.length}).`); process.exit(stale ? 1 : 0); }
-console.log(`Case pages and llms.txt: ${out.length} file(s) (live story ${liveFile}). List any new page in sitemap.xml.`);
+if (CHECK) { console.log(stale ? `${stale} generated file(s) need rebuilding.` : `Case pages, llms.txt and page blocks up to date (${out.length}).`); process.exit(stale ? 1 : 0); }
+console.log(`Case pages, llms.txt and page blocks: ${out.length} file(s) (live story ${liveFile}). List any new page in sitemap.xml and LLMS_PAGES.`);
