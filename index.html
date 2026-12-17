@@ -50,7 +50,10 @@
 <body>
 <a class="sr" href="#main">Skip to the case</a>
 <div id="app" aria-live="off">
-  <noscript><div class="wrap" style="padding:40px 16px"><h1 style="font-size:3rem">LiarHunt</h1><p>LiarHunt is a detective game that needs JavaScript. Please turn it on to play.</p></div><style>#app > .about { display: grid; }</style></noscript>
+  <!-- The page's one steady <h1> (SEO audit 2026-12-17): it says what LiarHunt is, every week. js/caseweek.js reads this
+       text and puts it at the top of the cover; the week's story title sits under it as an <h2>. tools/check-site.mjs checks it. -->
+  <header id="lead" class="lead"><h1>LiarHunt: Free Online Detective Game</h1><p>In five minutes, notice what everyone else missed. One crime a week, six chapters, no download.</p></header>
+  <noscript><div class="wrap" style="padding:40px 16px"><p>LiarHunt is a detective game that needs JavaScript. Please turn it on to play.</p></div><style>#app > .about, #app > .lead { display: grid; }</style></noscript>
   <!-- About + FAQ: plain HTML so search engines and AI answer engines that don't run JavaScript can read what LiarHunt is.
        js/caseweek.js moves it into the home page above the footer. Keep it true, story-free, and in step with the FAQPage JSON-LD above. -->
   <section id="about" class="sec about" aria-labelledby="about-h">
@@ -86,32 +89,31 @@
       if (/[?&]me=0\b/.test(location.search)) localStorage.removeItem("liarhunt:me");
       me = localStorage.getItem("liarhunt:me") === "1";
     } catch (e) { /* private mode: count as a player */ }
-    // Real players only (GA4 check 2026-12-09: bots from data centres still got through with normal screen sizes).
-    // GA4 starts at the visitor's first real tap, click, key or mouse wheel. Bots that only load the page never
-    // do that, so they are never counted. Game events sent before it wait here and go out once GA4 starts.
-    var waiting = [], started = false, kinds = ["pointerdown", "touchstart", "keydown", "wheel"];
-    window.gtag = function () { waiting.push(arguments); };
-    function start(e) {
-      if (started || (e && e.isTrusted === false)) return;
-      started = true;
-      kinds.forEach(function (k) { removeEventListener(k, start, true); });
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function () { window.dataLayer.push(arguments); };
-      window.gtag("consent", "default", {
-        ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied",
-        wait_for_update: 500,
-        region: ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
-          "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"]
-      });
-      window.gtag("js", new Date());
-      window.gtag("config", id, me ? { traffic_type: "internal" } : {});
-      waiting.forEach(function (a) { window.dataLayer.push(a); });
-      waiting = [];
-      var s = document.createElement("script");
-      s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
-      document.head.appendChild(s);
+    // GA4 starts as the page loads (SEO audit 2026-12-17), so a visitor who reads the page and leaves without a tap
+    // still counts as a session: organic bounce rate and visitor-to-player rate (chapter_start / sessions) need them.
+    // This replaces "GA4 waits for the first tap" (2026-12-09), which hid those visits. Bots that slip past the checks
+    // above are counted again, so the first real tap, click, key or wheel sends "first_input": a GA4 segment on it
+    // still means "real visitors", and first_tap / chapter_start remain the player events.
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("consent", "default", {
+      ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied",
+      wait_for_update: 500,
+      region: ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
+        "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"]
+    });
+    window.gtag("js", new Date());
+    window.gtag("config", id, me ? { traffic_type: "internal" } : {});
+    var s = document.createElement("script");
+    s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+    document.head.appendChild(s);
+    var kinds = ["pointerdown", "touchstart", "keydown", "wheel"];
+    function firstInput(e) {
+      if (e && e.isTrusted === false) return;
+      kinds.forEach(function (k) { removeEventListener(k, firstInput, true); });
+      window.gtag("event", "first_input", { input: e ? e.type : "" });
     }
-    kinds.forEach(function (k) { addEventListener(k, start, { capture: true, passive: true }); });
+    kinds.forEach(function (k) { addEventListener(k, firstInput, { capture: true, passive: true }); });
   })(((window.WL_CONFIG || {}).analytics || {}).gaId);
 </script>
 <script src="js/story-whiteout.js"></script>

@@ -90,6 +90,12 @@ htmlFiles.forEach((f) => {
   if (noindex(html)) fail("index.html", "has noindex: the home page would drop out of Google");
   if (/<base\s/i.test(html)) fail("index.html", "has a <base> tag: it breaks the CrazyGames/itch builds and relative links");
   if (!/<meta[^>]+name=["']description["']/i.test(html)) fail("index.html", "has no meta description");
+  // One steady <h1> that crawlers without JavaScript can read (SEO audit 2026-12-17). An <h1> inside <noscript> doesn't count,
+  // and the week's story title must not take its place (js/caseweek.js shows it as an <h2>).
+  const h1s = [...html.replace(/<!--[\s\S]*?-->/g, "").replace(/<noscript>[\s\S]*?<\/noscript>/gi, "").matchAll(/<h1[\s>][\s\S]*?<\/h1>/gi)];
+  if (h1s.length !== 1) fail("index.html", `needs exactly one <h1> outside <noscript>, found ${h1s.length} (keep the steady "LiarHunt: Free Online Detective Game" heading in #lead)`);
+  else if (!/detective game/i.test(h1s[0][0])) fail("index.html", `the <h1> should say what LiarHunt is ("…Detective Game"), found ${h1s[0][0]}`);
+  if (/<h1[^>]*id=["']story-title/i.test(read("js/caseweek.js"))) fail("js/caseweek.js", "the story title is an <h1> again: keep it an <h2> under the page's steady <h1>");
   [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].forEach((m, i) => {
     try { JSON.parse(m[1]); } catch (e) { fail("index.html", `JSON-LD block ${i + 1} doesn't parse: ${e.message}`); }
   });

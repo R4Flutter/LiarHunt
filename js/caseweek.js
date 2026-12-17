@@ -29,6 +29,10 @@
   // The page title and the About + FAQ block come from index.html, written for search and AI answer engines that don't run JavaScript.
   // The home view keeps that title and shows the block above the footer (it stays hidden until it is moved there, see caseweek.css).
   var HOME_TITLE = document.title, aboutEl = document.getElementById("about"), ABOUT = aboutEl ? aboutEl.outerHTML : "";
+  // The page's steady <h1> and its one-line pitch (index.html #lead). They head the cover every week; the story title is an <h2>.
+  var leadEl = document.getElementById("lead");
+  var LEAD_H1 = leadEl && leadEl.querySelector("h1") ? leadEl.querySelector("h1").textContent : "LiarHunt: Free Online Detective Game";
+  var LEAD_P = leadEl && leadEl.querySelector("p") ? leadEl.querySelector("p").textContent : "";
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- icons (Phosphor, regular) ---------- */
@@ -154,7 +158,7 @@
   function bar(inner) {
     var s = streak();
     var tally = ""; for (var i = 0; i < Math.min(s, 9); i++) tally += "<i" + ((i + 1) % 5 === 0 ? ' class="x"' : "") + "></i>";
-    return '<header class="bar"><div class="wrap bar-in">' + inner +
+    return '<header class="bar"><div class="wrap bar-in">' + inner + nav() +
       '<div class="streak" title="Chapters solved on their own day, in a row. Sundays and one missed chapter a week don\'t break it.">' + (s ? '<span class="tally" aria-hidden="true">' + tally + "</span>" + s + " <small>day streak</small>" : "<small>No streak yet</small>") + "</div>" +
       "</div></header>";
   }
@@ -165,6 +169,8 @@
     if (f && f.tall) v.push("--fxt:" + f.tall[0] + "%;--fyt:" + f.tall[1] + "%");
     return v.length ? ' style="' + v.join(";") + '"' : "";
   }
+  // Plain links to the site's static pages, so people and crawlers can find them from the top of the home page.
+  function nav() { return '<nav class="bar-nav" aria-label="Site"><a href="cases.html">Cases</a><a href="how-to-play.html">How to play</a></nav>'; }
   function logoBtn() { return '<a class="logo" href="#/" aria-label="LiarHunt home"><img src="' + img("logo", "sm") + '" alt="LiarHunt" width="600" height="312"></a>'; }
 
   /* =====================================================================================
@@ -214,8 +220,8 @@
     var html = bar(logoBtn()) +
       '<main id="main" class="view">' +
       '<section class="hero" aria-labelledby="story-title" data-torch' + torchAt() + '><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture><span class="torch" aria-hidden="true"></span>' +
-      '<div class="wrap hero-in"><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span><h1 id="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join(" ") + '</h1>' +
-      '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>" + (LIB ? "A past case. Play it at your own pace; it doesn&rsquo;t touch your streak." : "One chapter a day. Find the liar, prove it, close the case.") + "</b></p>" +
+      '<div class="wrap hero-in"><div class="hero-top"><h1 class="kicker">' + esc(LEAD_H1) + '</h1><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span></div><h2 id="story-title" class="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join(" ") + '</h2>' +
+      '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>" + (LIB ? "A past case. Play it at your own pace; it doesn&rsquo;t touch your streak." : esc(LEAD_P || "One chapter a day. Find the liar, prove it, close the case.")) + "</b></p>" +
       '<div class="today-card">' + card + "</div></div></section>" + tape() +
       '<div class="wrap">' + weekStrip() + (LIB ? "" : shelf()) + record() + lineup() + notebook() + howTo() + ABOUT + "</div>" +
       '<footer class="foot"><div class="wrap foot-in"><p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>' +
@@ -301,7 +307,7 @@
     var cards = Object.keys(ST.people).map(function (k) {
       var pp = ST.people[k], l = lied[k];
       return '<button class="suspect' + (l ? " lied" : "") + '" data-act="person" data-who="' + k + '" aria-label="' + esc(pp.name + ", " + pp.role + (l ? ", caught lying" : "")) + '"><span class="fig">' +
-        '<img class="calm" src="' + img(pp.img) + '" alt="" loading="lazy" width="900" height="900"><img class="caught" src="' + img(pp.caught) + '" alt="" loading="lazy" width="900" height="900">' +
+        '<img class="calm" src="' + img(pp.img, "sm") + '" alt="" loading="lazy" width="420" height="420"><img class="caught" src="' + img(pp.caught, "sm") + '" alt="" loading="lazy" width="420" height="420">' +
         (l ? '<span class="stamp">LIED</span>' : "") + '</span><span class="plate"><b>' + esc(pp.name) + "</b><span>" + esc(pp.role) + "</span></span></button>";
     }).join("");
     var count = Object.keys(lied).length;

@@ -1,7 +1,46 @@
-# Cloudflare reads this file. It adds safe headers and caches the font files for a year.
+# Cloudflare reads this file. It adds safe headers and sets how long browsers and Cloudflare keep files.
+# One rule per path: when two rules set the same header, Cloudflare joins their values, so the media rules below
+# name their folders and files instead of one /assets/* rule that would also match the fonts.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Story art, sounds and icons (SEO audit 2026-12-17): a week in the browser. They change only by a new file name,
+# so a fix to an image in place can take up to a week to reach a returning visitor.
+/assets/story/*
+  Cache-Control: public, max-age=604800
+
+/assets/audio/*
+  Cache-Control: public, max-age=604800
+
+/assets/favicon.svg
+  Cache-Control: public, max-age=604800
+
+/assets/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+
+/assets/icon-192.png
+  Cache-Control: public, max-age=604800
+
+/assets/icon-512.png
+  Cache-Control: public, max-age=604800
+
+/assets/icon-maskable-512.png
+  Cache-Control: public, max-age=604800
+
+/assets/og-image.jpg
+  Cache-Control: public, max-age=604800
+
+# Files for crawlers and AI agents: answer from the cache for 5 minutes, and serve the cached copy while checking for
+# a new one for up to a day, so a slow origin never makes a crawler time out (Lighthouse llms.txt timeout, 2026-12-17).
+/llms.txt
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/robots.txt
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/sitemap.xml
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400

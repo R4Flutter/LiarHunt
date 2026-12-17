@@ -30,4 +30,6 @@ assets/comic-assets
 /.firebaserc
 /firestore-debug.log
 /product-audit
+# SEO research notes (2026-12-17): working files, not part of the site
+/seo-research
 *.py

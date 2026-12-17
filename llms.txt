@@ -8,20 +8,25 @@
 - Platform: any modern web browser (mobile and desktop). No app, no download, no sign-up.
 - Format: one story a week, six chapters. A new chapter unseals at midnight on the player's own clock, Monday to Saturday. Each chapter takes about six minutes.
 - Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
-- Missed days: every unsealed chapter stays open. Earlier stories move to "Past cases" on the home page.
+- Missed days: every unsealed chapter stays open. Earlier stories move to "Past cases" on the home page and stay playable from chapter 1.
 - Progress is saved in the player's browser on that device.
 - Who it suits: players who like daily puzzle games, whodunits and murder mysteries, logic and deduction puzzles, and games where you cross-examine witnesses and catch a contradiction.
 - How it differs from logic-grid mysteries: each case is a story with characters, a scene to search and statements to break with evidence, not a grid to fill in.
 
-## Pages
+## Cases
 
 - [Play this week's case](https://liarhunt.com/): the game's home page.
 - [Every case](https://liarhunt.com/cases.html): every story so far, with its setting and suspects. Past cases stay playable from chapter 1.
-- [Last Call](https://liarhunt.com/cases/last-call.html): the second case, a trumpet player poisoned on stage in a New Orleans jazz club.
-- [The Crown Job](https://liarhunt.com/cases/crown-job.html): the first case, a crown stolen from a museum vault in Mumbai.
+- [Whiteout](https://liarhunt.com/cases/whiteout.html): the third case and this week's case (File 50, Bearclaw Lodge, Telluride, Colorado; 14 to 19 Dec 2026). At 6:40 AM Cass Rowan's bed was empty, and check-in for her final closed at 8:30. They found her at 8:50, locked in the snowcat shed.
+- [Last Call](https://liarhunt.com/cases/last-call.html): the second case (File 49, The Crescent Moon Room, New Orleans; 7 to 12 Dec 2026). At 11:40 PM the trumpet stopped. Gus Fontaine fell mid-song, and somebody had put something in his water.
+- [The Crown Job](https://liarhunt.com/cases/crown-job.html): the first case (File 48, Sagar Heritage Museum, Mumbai; 28 Nov to 4 Dec 2026). At 9:30 PM the vault alarm rang. The Peacock Crown was gone from Vault 3.
+
+## Pages
+
 - [How to play](https://liarhunt.com/how-to-play.html): rules, stamps, streaks, tips and FAQ.
 - [Privacy](https://liarhunt.com/privacy.html): what is stored and what is counted.
 
 ## Links
 
 - Instagram: https://www.instagram.com/liarhuntgame/
+- Discord: https://discord.gg/bE6xY89cVB

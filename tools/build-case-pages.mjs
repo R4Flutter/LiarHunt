@@ -1,4 +1,4 @@
-// Builds one plain-HTML page per LiarHunt story (cases/<id>.html) and the list of every case (cases.html).
+// Builds one plain-HTML page per LiarHunt story (cases/<id>.html), the list of every case (cases.html) and llms.txt.
 //   node tools/build-case-pages.mjs           write the pages
 //   node tools/build-case-pages.mjs --check   only report pages that are missing or out of date (exit 1)
 //
@@ -8,7 +8,8 @@
 // with a button into the game. No spoilers: they only use what the home page and the lineup show before play.
 //
 // Run it again whenever a story ships or index.html switches to a new live story (check-site.mjs fails until you do).
-// Then list any new page in sitemap.xml. Pages live at /cases/<id>.html because the host serves exact files only
+// Then list any new page in sitemap.xml. llms.txt is written here too, so its case list never falls behind
+// (SEO audit 2026-12-17: it still lacked Whiteout); its other pages are listed in LLMS_PAGES below. Pages live at /cases/<id>.html because the host serves exact files only
 // (wrangler.jsonc: html_handling "none"), so /case/<id>/ folders would 404.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -216,7 +217,51 @@ ${items}
 ` + foot;
 }
 
-const out = [["cases.html", listPage()], ...stories.map((s) => [`cases/${s.st.id}.html`, casePage(s)])];
+// llms.txt: a plain summary for AI answer engines. Facts here must match index.html's About + FAQ.
+// Site pages other than the cases, in the order they are listed. Add a page here when it goes in sitemap.xml.
+const LLMS_PAGES = [
+  ["How to play", "how-to-play.html", "rules, stamps, streaks, tips and FAQ."],
+  ["Privacy", "privacy.html", "what is stored and what is counted."]
+];
+const ordinal = (n) => ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][n - 1] || `case ${n}`;
+function llmsTxt() {
+  const cases = stories.map((s, i) => {
+    const n = stories.length - i;
+    return `- [${s.st.title}](${SITE}cases/${s.st.id}.html): the ${ordinal(n)} case${s.live ? " and this week's case" : ""} (${s.st.file}, ${s.st.place}; ${when(s)}). ${s.st.hook}`;
+  });
+  return `# LiarHunt
+
+> LiarHunt is a free detective game played in the web browser at ${SITE}. Each week brings one crime told in six chapters, one a day from Monday to Saturday. Players search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. It works on phones, tablets and computers, with nothing to download and no account.
+
+## Facts
+
+- Price: free.
+- Platform: any modern web browser (mobile and desktop). No app, no download, no sign-up.
+- Format: one story a week, six chapters. A new chapter unseals at midnight on the player's own clock, Monday to Saturday. Each chapter takes about six minutes.
+- Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
+- Missed days: every unsealed chapter stays open. Earlier stories move to "Past cases" on the home page and stay playable from chapter 1.
+- Progress is saved in the player's browser on that device.
+- Who it suits: players who like daily puzzle games, whodunits and murder mysteries, logic and deduction puzzles, and games where you cross-examine witnesses and catch a contradiction.
+- How it differs from logic-grid mysteries: each case is a story with characters, a scene to search and statements to break with evidence, not a grid to fill in.
+
+## Cases
+
+- [Play this week's case](${SITE}): the game's home page.
+- [Every case](${SITE}cases.html): every story so far, with its setting and suspects. Past cases stay playable from chapter 1.
+${cases.join("\n")}
+
+## Pages
+
+${LLMS_PAGES.map(([name, f, what]) => `- [${name}](${SITE}${f}): ${what}`).join("\n")}
+
+## Links
+
+- Instagram: https://www.instagram.com/liarhuntgame/
+- Discord: https://discord.gg/bE6xY89cVB
+`;
+}
+
+const out = [["cases.html", listPage()], ...stories.map((s) => [`cases/${s.st.id}.html`, casePage(s)]), ["llms.txt", llmsTxt()]];
 let stale = 0;
 out.forEach(([f, html]) => {
   const path = join(root, f);
@@ -229,4 +274,4 @@ out.forEach(([f, html]) => {
   console.log(`wrote ${f}`);
 });
 if (CHECK) { console.log(stale ? `${stale} case page(s) need rebuilding.` : `Case pages up to date (${out.length}).`); process.exit(stale ? 1 : 0); }
-console.log(`Case pages: ${out.length} (live story ${liveFile}). List any new page in sitemap.xml.`);
+console.log(`Case pages and llms.txt: ${out.length} file(s) (live story ${liveFile}). List any new page in sitemap.xml.`);
