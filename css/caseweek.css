@@ -627,3 +627,103 @@ dialog[open] .debrief { animation: card-in 520ms var(--ease) both; }
 .cmp td:first-child { font-weight: 700; color: var(--paper); }
 .foot-more { font-size: 0.85rem; color: var(--mist); }
 @media (max-width: 420px) { .bar-play-more { display: none; } }
+
+/* "Call it early" (D-019): the crowd under a locked hunch, and the finale rank */
+.crowd { margin: 4px 0 0; font-size: 0.95rem; color: var(--ink-2); }
+.crowd:empty { display: none; }
+.crowd b { color: var(--ink); }
+
+/* ---------- "Pick your case" (js/caseweek.js pickSection, D-019) ---------- */
+.pick { padding: clamp(36px, 7vw, 72px) 0 clamp(28px, 5vw, 48px); scroll-margin-top: 62px; border-bottom: var(--edge) solid var(--ink); background: var(--night-2); }
+.pick-h { font-family: var(--display); font-size: clamp(2rem, 6vw, 3rem); text-transform: uppercase; line-height: 1; margin: 0 0 22px; }
+.pick-cards { display: grid; gap: 22px; }
+@media (min-width: 760px) { .pick-cards { grid-template-columns: 1fr 1fr; align-items: stretch; } }
+.pick-card { position: relative; display: flex; flex-direction: column; gap: 10px; background: var(--paper); color: var(--ink); border: var(--edge) solid var(--ink); border-radius: var(--r); padding: 18px 18px 20px; box-shadow: 6px 6px 0 var(--red); }
+.pick-card h3 { font-family: var(--display); font-size: clamp(1.9rem, 5vw, 2.5rem); text-transform: uppercase; line-height: 1; margin: 0; }
+.pick-card p { margin: 0; color: var(--ink-2); }
+.pick-card .row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: auto; padding-top: 6px; }
+.pick-tag { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red-ink) !important; font-weight: 700; }
+.pick-line b { color: var(--ink); }
+.pick-grid { font-size: 1.6rem; letter-spacing: 0.1em; color: var(--ink) !important; }
+.pick-grid span { opacity: 0.35; }
+.pick-daily { box-shadow: 6px 6px 0 var(--ink); background: var(--paper-2); }
+/* slide in from the sides as the section comes into view */
+@media (prefers-reduced-motion: no-preference) {
+  .pick .pick-h, .pick-card { opacity: 0; transition: opacity 600ms var(--ease), transform 700ms var(--ease); }
+  .pick .pick-h { transform: translateY(14px); }
+  .pick-week { transform: translateX(-48px) rotate(-1.5deg); }
+  .pick-daily { transform: translateX(48px) rotate(1.5deg); transition-delay: 120ms; }
+  .pick.in .pick-h, .pick.in .pick-card { opacity: 1; transform: none; }
+}
+
+/* ---------- Daily 5 (js/daily5.js) ---------- */
+.d5-back { font-weight: 700; text-decoration: none; color: var(--paper); white-space: nowrap; }
+.d5-title { font-family: var(--display); font-size: 1.5rem; text-transform: uppercase; flex: 1; text-align: center; }
+.d5-dots { display: flex; gap: 5px; }
+.d5-dots i { width: 14px; height: 14px; border: 2px solid var(--paper); border-radius: 2px; }
+.d5-dots i.now { background: var(--mist); }
+.d5-dots i.g { background: oklch(0.72 0.17 150); border-color: oklch(0.72 0.17 150); }
+.d5-dots i.y { background: oklch(0.85 0.16 90); border-color: oklch(0.85 0.16 90); }
+.d5-dots i.r { background: var(--red); border-color: var(--red); }
+.d5-wrap { max-width: 760px; padding-block: 22px 64px; display: grid; gap: 14px; }
+.d5 { --face: oklch(0.9 0.035 70); --cloth: var(--mist); }
+.d5-meta { margin: 0; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); }
+.d5-h { font-family: var(--display); font-size: clamp(2.2rem, 8vw, 3.4rem); text-transform: uppercase; line-height: 0.95; margin: 0; }
+.d5-setup { margin: 0; font-size: 1.1rem; }
+.d5-ask { margin: 4px 0 0; padding: 10px 14px; background: var(--paper); color: var(--ink); border-left: 6px solid var(--red); font-size: 1.05rem; }
+.d5-ask b { color: var(--ink); }
+.d5-loading { padding: 40px 0; }
+.d5-vs-ask { margin: 0; padding: 8px 12px; background: var(--red); color: var(--paper); }
+.d5-sus { display: grid; gap: 10px; }
+@media (min-width: 700px) { .d5-sus { grid-template-columns: repeat(3, 1fr); } }
+.d5-s { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; text-align: left; font: inherit; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); padding: 10px; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; transition: transform 120ms var(--ease), box-shadow 120ms var(--ease); }
+@media (min-width: 700px) { .d5-s { grid-template-columns: 1fr; } .d5-s .d5-face { width: 76px; } }
+.d5-s:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.d5-s:disabled { cursor: default; }
+.d5-face { display: block; width: 64px; aspect-ratio: 1; border: 2px solid var(--ink); background: var(--paper-2); overflow: hidden; }
+.d5-who b { display: block; font-size: 1.05rem; }
+.d5-who small { display: block; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.d5-who q { display: block; margin-top: 4px; quotes: "\201C" "\201D"; }
+.d5-s.picked { border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
+.d5-s.key { background: var(--red-wash); border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
+.d5-facts h3 { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); margin: 6px 0 8px; }
+.d5-facts ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.d5-clue { display: flex; gap: 10px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--paper-2); border: 2px solid var(--ink); border-radius: var(--r); padding: 9px 12px; cursor: pointer; }
+.d5-clue span { flex: none; display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 0.8rem; }
+.d5-clue:disabled { cursor: default; }
+.d5-clue:not(:disabled):hover { background: var(--paper); }
+.d5-clue.sel, .d5-clue.picked { background: var(--paper); border-color: var(--red); box-shadow: 3px 3px 0 var(--red); }
+.d5-clue.key { background: var(--red-wash); border-color: var(--red); }
+.d5-clue.mine:not(.key) { text-decoration: line-through; text-decoration-color: var(--red); }
+.d5-result { padding: 14px; background: var(--paper); color: var(--ink); border: var(--edge) solid var(--ink); display: grid; gap: 8px; }
+.d5-result.g { box-shadow: 6px 6px 0 oklch(0.72 0.17 150); }
+.d5-result.y { box-shadow: 6px 6px 0 oklch(0.85 0.16 90); }
+.d5-result.r { box-shadow: 6px 6px 0 var(--red); }
+.d5-result p { margin: 0; }
+.d5-twist { font-style: italic; color: var(--ink-2); }
+.d5-sq { margin-right: 6px; }
+.d5-big { font-size: clamp(2.4rem, 10vw, 3.6rem); letter-spacing: 0.08em; margin: 0; }
+.d5-time, .d5-crowd, .d5-vs, .d5-next { margin: 0; }
+.d5-crowd:empty { display: none; }
+.d5-crowd b, .d5-vs b { color: var(--paper); }
+.d5-push { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0; padding: 12px 0; border-top: 1px dashed var(--night-line); border-bottom: 1px dashed var(--night-line); }
+.d5-copy { width: 100%; font: 0.9rem/1.4 var(--mono); padding: 8px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); resize: none; }
+.d5-review-h { font-family: var(--display); text-transform: uppercase; font-size: 1.6rem; margin: 18px 0 0; }
+.d5-review { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.d5-review li { display: flex; gap: 10px; }
+.d5-review p { margin: 2px 0 0; color: var(--mist); font-size: 0.95rem; }
+/* the suspects' SVG faces (engine.js drawFace) */
+.d5 .face { display: block; width: 100%; height: 100%; }
+.d5 .face .skin { fill: var(--face); stroke: var(--ink); stroke-width: 2; }
+.d5 .face .cloth { fill: var(--cloth); }
+.d5 .face .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.d5 .face .ln.thin { stroke-width: 1.4; }
+.d5 .face .ln.paper { stroke: var(--face); }
+.d5 .face .hair, .d5 .face .ink { fill: var(--ink); }
+.d5 .face .band { fill: var(--red); }
+/* /daily/<n>.html: the same player inside a plain page */
+.doc .d5 { margin: 20px 0 32px; display: grid; gap: 14px; }
+.doc .d5 p { color: inherit; }
+.doc .d5 .d5-ask, .doc .d5 .d5-result p, .doc .d5 .d5-who q { color: var(--ink); }
+.doc .d5 .d5-result b, .doc .d5 .d5-ask b { color: var(--ink); }
+.doc .d5-list { list-style: none; padding: 0; display: grid; gap: 10px; }

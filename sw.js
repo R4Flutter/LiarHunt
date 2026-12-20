@@ -1,9 +1,9 @@
 /* LIARHUNT — service worker: lets the game play offline in the browser.
    Pages, scripts and styles: network first, so a new version shows up straight away.
    Fonts, sounds and images: cache first, they never change. Other sites are left alone. */
-var CACHE = "wl-v26";
+var CACHE = "wl-v27";
 var CORE = [
-  "./", "index.html", "css/caseweek.css", "js/config.js", "js/story-last-will.js", "js/library.js", "js/caseweek.js",
+  "./", "index.html", "css/caseweek.css", "js/config.js", "js/story-last-will.js", "js/library.js", "js/api.js", "js/daily5.js", "js/caseweek.js",
   "assets/favicon.svg", "assets/icon-192.png", "assets/story/last-will/logo-sm.webp",
   "assets/fonts/big-shoulders-display-latin-900-normal.woff2", "assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2"
 ];
@@ -35,5 +35,26 @@ self.addEventListener("fetch", function (e) {
     return fetch(req, req.mode === "navigate" ? undefined : { cache: "no-cache" }).then(function (r) { if (r.ok) c.put(key, r.clone()); return r; }).catch(function () {
       return c.match(key).then(function (hit) { return hit || (req.mode === "navigate" ? c.match(url.origin + url.pathname.replace(/[^/]*$/, "")) : undefined); });
     });
+  }));
+});
+
+/* The Monday alert (D-019): worker/index.js sends an empty push every Monday when the new case opens.
+   Empty, so there is nothing to decrypt; the words live here. Tapping it opens this week's case. */
+self.addEventListener("push", function (e) {
+  e.waitUntil(self.registration.showNotification("A new LiarHunt case is open", {
+    body: "Chapter 1 just unsealed. Five suspects, one liar a day. Can you call it by Tuesday?",
+    icon: "assets/icon-192.png",
+    badge: "assets/icon-192.png",
+    tag: "liarhunt-monday",
+    data: { url: "./?utm_source=push&utm_medium=web-push&utm_campaign=monday" }
+  }));
+});
+
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) if (list[i].url.indexOf(self.registration.scope) === 0 && "focus" in list[i]) { list[i].navigate(url); return list[i].focus(); }
+    return self.clients.openWindow(url);
   }));
 });

@@ -10,3 +10,6 @@ _store
 
 # Owner art masters (large PNGs): web versions live in assets/story/
 assets/comic-assets/
+
+# Local Worker secrets for wrangler dev (never commit)
+.dev.vars

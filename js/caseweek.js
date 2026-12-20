@@ -222,13 +222,66 @@
       '<section class="hero" aria-labelledby="story-title" data-torch' + torchAt() + '><picture><source media="(max-width: 700px)" srcset="' + img(ST.cover.tall, "sm") + " 720w, " + img(ST.cover.tall) + ' 1080w" sizes="100vw"><img src="' + img(ST.cover.wide) + '" srcset="' + img(ST.cover.wide, "sm") + " 1280w, " + img(ST.cover.wide) + ' 2400w" sizes="100vw" alt="' + esc(ST.cover.alt) + '" fetchpriority="high"></picture><span class="torch" aria-hidden="true"></span>' +
       '<div class="wrap hero-in"><div class="hero-top"><h1 class="kicker">' + esc(LEAD_H1) + '</h1><span class="file-tag"><b>' + esc(ST.file) + "</b>" + esc(ST.place) + '</span></div><h2 id="story-title" class="story-title">' + (ST.titleLines || [ST.title]).map(function (l) { return "<span><i>" + esc(l) + "</i></span>"; }).join(" ") + '</h2>' +
       '<p class="hook"><span class="hook-story">' + esc(ST.hook) + "</span> <b>" + (LIB ? "A past case. Play it at your own pace; it doesn&rsquo;t touch your streak." : esc(LEAD_P || "One chapter a day. Find the liar, prove it, close the case.")) + "</b></p>" +
-      '<div class="today-card">' + card + "</div></div></section>" + tape() +
+      '<div class="today-card">' + card + "</div></div></section>" + (LIB ? "" : pickSection()) + tape() +
       '<div class="wrap">' + weekStrip() + (LIB ? "" : shelf()) + record() + lineup() + notebook() + howTo() + ABOUT + "</div>" +
       '<footer class="foot"><div class="wrap foot-in"><p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>' +
       '<div class="foot-meta"><img src="' + img("logo", "sm") + '" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span>' + (LIB ? '<a href="' + HOME_URL + '">This week&rsquo;s case</a> &middot; ' : "") + '<a href="cases.html">All cases</a> &middot; <a href="how-to-play.html">How to play</a> &middot; <a href="guides.html">Guides</a> &middot; <a href="about.html">About</a> &middot; <a href="privacy.html">Privacy</a></span></div></div></footer>' +
       "</main>";
     app.innerHTML = html;
     document.title = LIB ? "LiarHunt: " + ST.title + ", a past case" : HOME_TITLE;
+    pickReveal();
+    autoScroll();
+  }
+
+  /* ---------- "Pick your case" (D-019): this week's case and the Daily 5, side by side under the cover ----------
+     On a fresh visit to the home page the cover shows for a moment, then the page glides down to these two cards
+     (autoScroll); any scroll, tap or key first stops the glide. The cards slide in as they come into view. */
+  function pickSection() {
+    var cur = current(), last = CH[CH.length - 1], line, btn;
+    if (!cur) {
+      line = 'Chapter 1 unseals in <span class="countdown" data-cd="' + CH[0].date + '">' + untilDate(CH[0].date) + "</span>";
+      btn = '<button class="btn" data-act="remind">' + icon("bell") + "Remind me</button>";
+    } else if (S.ch[last.n] && S.ch[last.n].done) {
+      line = "Case closed." + (ST.next.date > today() ? ' The next case opens in <span class="countdown" data-cd="' + ST.next.date + '">' + untilDate(ST.next.date) + "</span>." : "");
+      btn = '<a class="btn" href="#/ch/' + last.n + '">Read the final report</a>';
+    } else {
+      var any = CH.some(function (c) { var q = S.ch[c.n]; return q && (q.done || q.started); });
+      var lead = !any ? CH[0] : CH.filter(function (c) { return released(c) && !(S.ch[c.n] && S.ch[c.n].done); })[0] || cur, lp = S.ch[lead.n];
+      if (S.ch[cur.n] && S.ch[cur.n].done && lead === cur) {
+        var nxt = nextUnreleased();
+        line = "You solved today&rsquo;s chapter." + (nxt ? ' Chapter ' + nxt.n + ' unseals in <span class="countdown" data-cd="' + nxt.date + '">' + untilDate(nxt.date) + "</span>." : "");
+        btn = '<a class="btn" href="#/ch/' + cur.n + '">See chapter ' + cur.n + "</a>";
+      } else {
+        line = esc(lead.day) + ", chapter " + lead.n + " of " + CH.length + ": <b>" + esc(lead.title) + "</b>";
+        btn = '<a class="btn red" href="#/ch/' + lead.n + '">' + (lp && lp.started ? "Continue" : "Open") + " chapter " + lead.n + ' <span class="arr">&rarr;</span></a>';
+      }
+    }
+    var week = '<article class="pick-card pick-week"><p class="pick-tag">This week&rsquo;s case &middot; ' + esc(ST.file) + "</p><h3>" + esc(ST.title) + "</h3><p>" + esc(ST.hook) + '</p><p class="pick-line">' + line + '</p><div class="row">' + btn + "</div></article>";
+    return '<section class="pick" id="pick" aria-labelledby="pick-h"><div class="wrap"><h2 id="pick-h" class="pick-h">Pick your case</h2><div class="pick-cards">' + week + (window.LH_DAILY ? window.LH_DAILY.card() : "") + "</div></div></section>";
+  }
+  var autoDone = false;
+  function pickReveal() {
+    var el = $("#pick");
+    if (!el) return;
+    if (!window.IntersectionObserver || reduce) { el.classList.add("in"); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { el.classList.add("in"); io.disconnect(); } }); }, { threshold: 0.15 });
+    io.observe(el);
+  }
+  function autoScroll() {
+    if (autoDone || LIB) return;
+    autoDone = true;
+    if (location.hash && location.hash !== "#/" && location.hash !== "#") return;
+    var stopped = false, kinds = ["wheel", "touchstart", "keydown", "pointerdown"];
+    function stop() { stopped = true; kinds.forEach(function (k) { removeEventListener(k, stop, true); }); }
+    kinds.forEach(function (k) { addEventListener(k, stop, { capture: true, passive: true }); });
+    setTimeout(function () {
+      var el = $("#pick"), was = stopped;
+      stop();
+      if (was || !el || window.scrollY > 80 || (location.hash && location.hash !== "#/" && location.hash !== "#")) return;
+      el.classList.add("in");
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      track("auto_scroll", {});
+    }, 1200);
   }
 
   /* ---------- the library (R-1, UX-1) ---------- */
@@ -417,6 +470,7 @@
     var dots = $$(".steps-dots i"); dots.forEach(function (d, i) { d.className = i < p.step || p.done ? "done" : i === p.step ? "now" : ""; });
     var cnt = $("#evCount"); if (cnt) cnt.textContent = evidenceFor(n).length;
     wireScenes(stage);
+    fillCrowd(n);
     if (scrollToNew) { var el = $("#step" + Math.min(p.step, c.steps.length - 1)); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
   }
   // UX-2: a wide scene on a phone scrolls sideways. Start it in the middle (not on a clue), show a drag cue until the
@@ -469,7 +523,7 @@
     if (s.type === "search") return '<div class="chips">' + s.spots.filter(function (x) { return x.gives; }).map(function (x) { return '<span class="chip on">' + icon("check") + esc(ev(x.gives).title) + "</span>"; }).join("") + "</div>";
     if (s.type === "interview") { var pp = ST.people[s.lie.who]; return '<div class="confession"><span class="mono">' + esc(pp.name) + (p.assisted ? " caught lying, by the chief" : " caught lying") + '</span><q>' + esc(s.confession) + "</q><p>" + esc(s.why) + "</p></div>"; }
     if (s.type === "deduce") return '<div class="caption"><span class="tag">Added to your notebook</span>' + esc(ST.findings[s.finding]) + "</div>";
-    if (s.type === "hunch") { var h = S.hunches[n]; return "<p>Your hunch: <b>" + esc(h ? ST.people[h].name : "none") + "</b></p>"; }
+    if (s.type === "hunch") { var h = S.hunches[n]; return "<p>Your hunch: <b>" + esc(h ? ST.people[h].name : "none") + '</b></p><p class="crowd" data-crowd="' + n + '"></p>'; }
     if (s.type === "records") return '<div class="caption"><span class="tag">Found</span>' + esc(s.why) + "</div>";
     if (s.type === "timeline") return '<ol class="tl-built">' + s.order.map(function (id) { return "<li>" + esc(s.events.filter(function (e) { return e.id === id; })[0].text) + "</li>"; }).join("") + "</ol>";
     if (s.type === "report") return p.assisted ? "<p>The chief filed the true report after your refiles ran out. No stamps this time.</p>" : "<p>Report filed. Every answer confirmed.</p>";
@@ -556,13 +610,53 @@
     CH.forEach(function (c) { if (c.steps.some(function (s) { return s.type === "hunch"; })) { of++; if (S.hunches[c.n] === who) right++; } });
     return { right: right, of: of };
   }
+  // Loop 3, "Call it early" (D-019): what other detectives suspect, and how early you named the planner.
+  // Counts come from js/api.js (worker/index.js); without them the lines stay empty or show only your own day.
+  // calledFrom: the first chapter from which every hunch to the end named the planner (7 = not at the end).
+  function calledFrom(who) {
+    var hc = CH.filter(function (c) { return c.steps.some(function (s) { return s.type === "hunch"; }); }), from = 7;
+    for (var k = hc.length - 1; k >= 0; k--) { if (S.hunches[hc[k].n] === who) from = hc[k].n; else break; }
+    return from;
+  }
+  function rankHTML(from, r) {
+    if (from > CH.length) return "";
+    // "Top X%" only when it's a brag (half or better); otherwise just the day and how many closed the case.
+    return "You called it from <b>" + esc(chap(from).day) + "</b>" + (r && r.top && r.top <= 50 ? ", earlier than most: top <b>" + r.top + "%</b> of " + r.of.toLocaleString() + " detectives." : r && r.top ? ". " + r.of.toLocaleString() + " detectives have closed this case." : ".");
+  }
+  var crowdCache = {}, rankSent = {};
+  function crowdHTML(r) {
+    var A = window.LH_API;
+    if (!r || !A || r.total < A.MIN) return "";
+    var list = Object.keys(r.counts).filter(function (k) { return ST.people[k]; }).sort(function (a, b) { return r.counts[b] - r.counts[a]; }).slice(0, 3);
+    return "Other detectives (" + r.total.toLocaleString() + "): " + list.map(function (k, i) { var t = esc(ST.people[k].name.split(" ")[0]) + " " + Math.round(100 * r.counts[k] / r.total) + "%"; return i ? t : "<b>" + t + "</b>"; }).join(" &middot; ");
+  }
+  function fillCrowd(n) {
+    var A = window.LH_API;
+    if (!A) return;
+    $$("[data-crowd]").forEach(function (el) {
+      var ch = +el.getAttribute("data-crowd");
+      if (crowdCache[ch]) { el.innerHTML = crowdHTML(crowdCache[ch]); return; }
+      A.post("crowd", { story: ST.id, ch: ch }).then(function (r) { if (r && r.counts) { crowdCache[ch] = r; el.innerHTML = crowdHTML(r); } });
+    });
+    var rk = $("[data-rank]"), last = chap(n).steps[0];
+    if (!rk || !last.mastermind || rankSent[ST.id]) return;
+    rankSent[ST.id] = 1;
+    var from = calledFrom(last.mastermind);
+    A.post("rank", { story: ST.id, from: from }).then(function (r) {
+      if (!r || typeof r.total !== "number") return;
+      var p = C(n);
+      p.rank = { from: r.from, of: r.total, top: r.from <= CH.length && r.total >= A.MIN ? Math.max(1, Math.ceil(100 * (r.earlier + r.same) / r.total)) : 0 };
+      save();
+      var el = $("[data-rank]"); if (el) el.innerHTML = rankHTML(r.from, p.rank);
+    });
+  }
   function finalePanel(n) {
     var s = chap(n).steps[0], m = ST.people[s.mastermind], hc = hunchScore(s.mastermind);
     var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>" + esc(c.day) + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
     return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img(ST.closed.img) + '" alt="' + esc(ST.closed.alt) + '"><span class="big-stamp">CASE CLOSED</span>' +
       '<div class="caption"><span class="tag">' + esc(s.epilogueTag || "Case closed") + '</span>' + esc(s.epilogue) + "</div>" +
       '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>' + esc(s.plannerLabel || "Planned it") + '</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
-      (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
+      (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><p class="crowd" data-rank="1">' + rankHTML(calledFrom(s.mastermind), C(n).rank) + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
       (LIB ? '<p class="caption">That was a past case. <a class="link" href="' + HOME_URL + '">Play this week&rsquo;s case</a></p>' : ST.next.date > today() ? '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p>" : '<p class="caption">The next case is on its way. Check back soon.</p>') + "</div></article>";
   }
 
@@ -683,7 +777,9 @@
     else miss(n, i, "Not quite. At least one blank is wrong.");
   }
   function onHunch(n, i, who) { var p = C(n); p.picks.hunch = who; save(); renderSteps(n, false); }
-  function onLockHunch(n, i) { var p = C(n); if (!p.picks.hunch) return; S.hunches[n] = p.picks.hunch; save(); track("hunch", { chapter: n, who: p.picks.hunch }); advance(n); }
+  function onLockHunch(n, i) { var p = C(n); if (!p.picks.hunch) return; S.hunches[n] = p.picks.hunch; save(); track("hunch", { chapter: n, who: p.picks.hunch });
+    if (window.LH_API) window.LH_API.post("hunch", { story: ST.id, ch: n, who: p.picks.hunch }).then(function (r) { if (r && r.counts) { crowdCache[n] = r; var el = $('[data-crowd="' + n + '"]'); if (el) el.innerHTML = crowdHTML(r); } });
+    advance(n); }
   // Weekly completion for GA4: how many chapters were solved on their own day, how many hunches named the planner.
   function closedParams(s, p, assisted) {
     var hc = hunchScore(s.mastermind), onDay = CH.filter(function (c) { var q = S.ch[c.n]; return c.steps[0] === s ? c.date === today() : q && q.done && q.solvedOn === c.date; }).length;
@@ -849,7 +945,7 @@
     var how = p.assisted ? (lie ? "The chief caught the liar" : "Case closed by the chief") : (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + (g ? "" : ", " + p.misses + (p.misses === 1 ? " miss" : " misses"));
     // Hunch tally only on the finale: earlier it would hint at who planned it.
     var hc = c.steps[0].mastermind ? hunchScore(c.steps[0].mastermind) : null;
-    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (g ? g + "\n" : "") + how + (hc && hc.of ? "\nCalled it " + hc.right + " of " + hc.of + " days" : "") +
+    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (g ? g + "\n" : "") + how + (hc && hc.of ? (p.rank && p.rank.from <= CH.length ? "\nCalled it from " + chap(p.rank.from).day + (p.rank.top && p.rank.top <= 50 ? ", top " + p.rank.top + "% of detectives" : "") : "\nCalled it " + hc.right + " of " + hc.of + " days") : "") +
       "\nWeek " + marks + (st >= 2 ? "\n" + st + " day streak" : "") + "\nhttps://liarhunt.com/?" + (LIB ? "case=" + encodeURIComponent(ST.id) + "&" : "") + "utm_source=share";
   }
   function share(n) {
@@ -931,6 +1027,7 @@
     closeDrawer(); var dd = $("#debrief"); if (dd && dd.open) dd.close();
     var n = routeN();
     Object.keys(S.ch).forEach(function (k) { var q = S.ch[k]; if (+k !== n && q.started && !q.done && !q.pausedAt) { q.pausedAt = Date.now(); save(); } });
+    if (!n && window.LH_DAILY && window.LH_DAILY.match()) { window.LH_DAILY.render(app); window.scrollTo(0, 0); return; }   // js/daily5.js
     if (n) renderChapter(n); else renderToday();
     window.scrollTo(0, 0);
   }
@@ -946,7 +1043,7 @@
   setInterval(function () {
     $$("[data-cd]").forEach(function (el) {
       var d = el.getAttribute("data-cd"); el.textContent = untilDate(d);
-      if (d <= today() && !firedCd[d] && !routeN()) { firedCd[d] = 1; renderToday(); }
+      if (d <= today() && !firedCd[d] && !routeN() && !(window.LH_DAILY && window.LH_DAILY.match())) { firedCd[d] = 1; renderToday(); }
     });
   }, 1000);
   // The cover's torchlight follows the mouse (fine pointers only). It rests on ST.cover.focus otherwise.

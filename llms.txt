@@ -30,6 +30,7 @@
 - [Daily detective game](https://liarhunt.com/daily-detective-game.html): how LiarHunt works as a daily habit: one chapter a day, six a week, a streak that forgives a missed day.
 - [Online mystery games](https://liarhunt.com/online-mystery-games.html): a solo murder and crime mystery game online, played chapter by chapter.
 - [Find the liar game](https://liarhunt.com/find-the-liar-game.html): how catching a liar works: a statement that can't be true, broken by evidence.
+- [Every Daily 5](https://liarhunt.com/dailies.html): every Daily 5 so far: five quick logic cases a day (catch the liar, find the one honest witness, spot the fake fact), each day on its own playable page.
 - [Guides](https://liarhunt.com/guides.html): solving guides and comparisons with other daily mystery games.
 - [Games like Murdle](https://liarhunt.com/guides/games-like-murdle.html): daily mystery games for Murdle players, with how each one plays.
 - [A Murdle alternative](https://liarhunt.com/guides/murdle-alternative.html): logic grid against cross-examination, and a spoiler-free look at a LiarHunt chapter.

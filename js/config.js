@@ -75,5 +75,13 @@ window.WL_CONFIG = {
     // Optional: an AdSense display ad unit ID for the tall ads left and right of the game
     // (wide screens only). Leave "" to use displaySlot for them too.
     railSlot: ""
-  }
+  },
+
+  // Daily 5 (D-019): five quick cases a day from the earlier Daily, in "Pick your case" on the home page.
+  // off: true hides it everywhere. The cases come from js/engine.js, js/cases.js and js/seasons.js.
+  daily5: { off: false },
+
+  // Monday alert (D-019): web push. The public key is safe to publish; its private half is a Cloudflare secret
+  // (VAPID_PRIVATE_JWK, see worker/index.js). Change both together. Leave "" to hide the "Notify me" button.
+  push: { vapidPublic: "BGP-Je3X6U3EwJtmmgXIW_6Hb_Dohl4lf-RF7X7LQNWJOxI1uUKHsrDKeXRq17juokCJUXABkIwiR1umhrecIRs" }
 };

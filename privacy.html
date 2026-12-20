@@ -37,13 +37,20 @@
 <main id="main" class="wrap doc">
   <article>
     <h1>Privacy</h1>
-    <p>Last updated: 28 November 2026 (Case Week, the game on the home page)</p>
+    <p>Last updated: 20 December 2026 (the Daily 5, shared counts and the Monday alert)</p>
 
     <h2>The short version</h2>
-    <p>The Case Week game on the home page has no accounts and no ads. Your progress stays in your own browser. We count visits with Google Analytics and Cloudflare Web Analytics, and only look at the numbers grouped together. Data saved by the earlier version of LiarHunt is explained further down.</p>
+    <p>The Case Week game on the home page has no accounts and no ads. Your progress stays in your own browser. To show numbers like &ldquo;23% of detectives solved all five&rdquo;, your results are counted under a random ID with nothing about you in it. We count visits with Google Analytics and Cloudflare Web Analytics, and only look at the numbers grouped together. Data saved by the earlier version of LiarHunt is explained further down.</p>
 
     <h2>Case Week: what is stored on your device</h2>
     <p>Your chapters, answers, hunches, times, streak and record are saved in your browser's local storage on this device. They are never sent to us. Clearing your browser data, or playing in a private window, deletes them. Your browser may also keep a copy of the game's files so it opens faster and works offline. Nothing about you is in those files.</p>
+
+    <h2>The Daily 5 and the shared counts</h2>
+    <p>To show how other players did (&ldquo;23% of detectives solved all five&rdquo;, &ldquo;better than 61%&rdquo;, &ldquo;41% suspect Celeste&rdquo;, &ldquo;top 8% of detectives&rdquo;), the game sends a few answers to our server on Cloudflare: for the Daily 5, its number, your score, which cases you got right and how many seconds it took; for a chapter, the suspect you locked in as your hunch; at a story&rsquo;s end, the chapter from which your hunch was right. They are stored with a random ID that your browser makes up on your first visit (kept in its local storage). It holds no name, email, location or account, and we can&rsquo;t tell who you are from it. Your internet address is used for a minute to stop floods of fake answers and is never stored. Only totals are ever shown.</p>
+    <p>Your own Daily 5 answers stay in your browser&rsquo;s local storage, like the rest of your progress.</p>
+
+    <h2>The Monday alert (notifications)</h2>
+    <p>If you tap &ldquo;Notify me&rdquo; and your browser asks and you allow it, the game stores your browser&rsquo;s push subscription on our server on Cloudflare: an address that your browser&rsquo;s push service (Google, Mozilla, Apple or Microsoft) made for this site, and the keys that go with it. Every Monday we send one empty message to it, and your browser shows &ldquo;A new LiarHunt case is open&rdquo;. The subscription says nothing about who you are. Tap &ldquo;Turn off&rdquo; on the Daily 5 results screen, or block notifications for liarhunt.com in your browser, and it is deleted (the push service also tells us when it stops working, and we delete it then).</p>
 
     <h2>Case Week: advertising</h2>
     <p>The Case Week shows no ads and loads no ad scripts. Some screens offer a "watch an ad" button to try again; for now it is free and shows nothing. If ads are switched on later, this page will say so first, and where the law requires it (for example in the EU, the UK and Switzerland) you will be asked for consent before any ad cookies are used.</p>
@@ -53,7 +60,7 @@
     <p><b>Cloudflare Web Analytics</b> (our host) counts page views and loading speed. It sets no cookies and doesn't follow you across sites.</p>
 
     <h2>Case Week: sharing and reminders</h2>
-    <p>When you tap Share, the game writes a short text with your chapter result and a link to liarhunt.com. Nothing is sent anywhere unless you choose to paste or send it. The reminder button gives you a calendar file for your own calendar; the game doesn't send notifications and doesn't see your calendar.</p>
+    <p>When you tap Share, the game writes a short text with your result and a link to liarhunt.com. For the Daily 5 the link carries your score and time (for example <code>?d=56&amp;vs=4-192</code>) so a friend can try to beat it. Nothing is sent anywhere unless you choose to paste or send it. The reminder button gives you a calendar file for your own calendar; the game doesn&rsquo;t see your calendar. Notifications are only sent if you turn on the Monday alert (above).</p>
 
     <h2>Earlier versions of LiarHunt</h2>
     <p>Everything below is about the earlier LiarHunt (Daily Case, Career, rooms, leaderboard), which is no longer playable, and the data it saved. It saves your progress online, in an account the game makes for you on your first visit. That account is anonymous: no email, password or name. If you choose to sign in with Google, your progress is linked to your Google account so it follows you to any device. Your Daily result is counted on the leaderboard without a name, so players can see how many people played. Your name is only shown to others if you pick one.</p>

@@ -33,3 +33,7 @@ assets/comic-assets
 # SEO research notes (2026-12-17): working files, not part of the site
 /seo-research
 *.py
+
+# Worker source (D-019): runs as the Worker, not served as a file
+/worker
+.dev.vars

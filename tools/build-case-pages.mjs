@@ -276,6 +276,7 @@ const LLMS_PAGES = [
   ["Daily detective game", "daily-detective-game.html", "how LiarHunt works as a daily habit: one chapter a day, six a week, a streak that forgives a missed day."],
   ["Online mystery games", "online-mystery-games.html", "a solo murder and crime mystery game online, played chapter by chapter."],
   ["Find the liar game", "find-the-liar-game.html", "how catching a liar works: a statement that can't be true, broken by evidence."],
+  ["Every Daily 5", "dailies.html", "every Daily 5 so far: five quick logic cases a day (catch the liar, find the one honest witness, spot the fake fact), each day on its own playable page."],
   ["Guides", "guides.html", "solving guides and comparisons with other daily mystery games."],
   ["Games like Murdle", "guides/games-like-murdle.html", "daily mystery games for Murdle players, with how each one plays."],
   ["A Murdle alternative", "guides/murdle-alternative.html", "logic grid against cross-examination, and a spoiler-free look at a LiarHunt chapter."],
@@ -321,11 +322,102 @@ ${LLMS_PAGES.map(([name, f, what]) => `- [${name}](${SITE}${f}): ${what}`).join(
 `;
 }
 
+/* ---------- Daily 5 archive (D-019, loop 4) ----------
+   One playable page per past Daily 5 (/daily/<n>.html) and a list of them all (/dailies.html), plus their lines in
+   sitemap.xml (between <!-- DAILY-PAGES --> markers). A Daily gets its page the day after it runs, so today's answers
+   are never one search away. The cases come from the old engine (js/engine.js, js/cases.js, js/seasons.js), exactly
+   as players got them; the page shows them as text with the suspects' faces, and js/daily5.js makes them playable.
+   Answers and explanations stay in the scripts, never in the page text.
+   Rebuild daily (like the case pages) so yesterday's Daily gets its page; --check only notes a missing newest page. */
+function loadEngine() {
+  const ctx = { window: {}, location: { search: "", hostname: "localhost", protocol: "https:" }, navigator: { userAgent: "node" }, localStorage: { getItem: () => null, setItem() {} }, console };
+  ctx.window.location = ctx.location;
+  vm.createContext(ctx);
+  for (const f of ["js/config.js", "js/cases.js", "js/seasons.js", "js/engine.js"]) vm.runInContext(read(f), ctx, { filename: f });
+  return ctx.window;
+}
+const ENG = loadEngine(), WL = ENG.WL;
+const LAUNCH = (ENG.WL_CONFIG || {}).launchDate || "2026-10-26";
+const dailyDate = (n) => { const [y, m, d] = LAUNCH.split("-").map(Number); return isoDay(new Date(y, m - 1, d + n - 1)); };
+const dailyNo = (iso) => { const [y, m, d] = iso.split("-").map(Number), [a, b, c] = LAUNCH.split("-").map(Number); return Math.round((new Date(y, m - 1, d) - new Date(a, b - 1, c)) / 864e5) + 1; };
+const DAILY_LAST = dailyNo(TODAY) - 1;   // yesterday's Daily, by this computer's clock
+const liveStory = stories.find((s) => s.live);
+const dailyImage = liveStory ? ogImage(liveStory.st) : SITE + "assets/icon-512.png";
+const ASK = { liar: "One of them is lying. Who?", honest: "Two of them are lying. Who is the only one telling the truth?", planted: "They all tell the truth, so one fact is fake. Which one?" };
+const LEVEL = { easy: "Warm-up", medium: "Medium", hard: "Hard", twist: "Twist" };
+
+function dailyPage(n) {
+  const list = WL.buildDay(n), url = `${SITE}daily/${n}.html`;
+  const title = `Daily 5 #${n}: five "who's lying?" logic cases | LiarHunt`;
+  const description = `Five free logic cases from ${longDate(dailyDate(n))}: ${list.map((c) => c.title).join(", ")}. Catch the liar, find the one honest witness, spot the fake fact.`;
+  const cases = list.map((c, k) => `    <section class="d5-static">
+      <p class="d5-meta">Case ${k + 1} of 5 &middot; ${LEVEL[c.level] || ""}</p>
+      <h2>${esc(c.title)}</h2>
+      <p>${esc(c.setup)}</p>
+      <ul class="d5-list">
+${c.suspects.map((x) => `        <li class="d5-s"><span class="d5-face">${WL.avatar(x.name)}</span><span class="d5-who"><b>${esc(x.name)}</b><small>${esc(x.role)}</small><q>${esc(x.says)}</q></span></li>`).join("\n")}
+      </ul>
+      <h3>What the police confirmed</h3>
+      <ol>
+${c.clues.map((t) => `        <li>${esc(t)}</li>`).join("\n")}
+      </ol>
+      <p><b>${esc(ASK[c.mode] || ASK.liar)}</b></p>
+    </section>`).join("\n");
+  return head({ title, description, url, image: dailyImage, type: "article", jsonld: [crumbs([["LiarHunt", SITE], ["Every Daily 5", SITE + "dailies.html"], [`Daily 5 #${n}`, url]])] }) +
+`<main id="main" class="wrap doc">
+  <p class="case-meta">Daily 5 #${n} &middot; ${longDate(dailyDate(n))}</p>
+  <h1>Daily 5 #${n}: who's lying?</h1>
+  <p class="lede">Five quick cases. In each one, accuse, then prove it with the facts. One try each.</p>
+  <div id="daily-page" data-n="${n}">
+${cases}
+  </div>
+  <h2>How the Daily 5 works</h2>
+  <p>Every day LiarHunt posts five new cases, the same for everyone, from a warm-up to a twist. Most hide one liar. In some, two people lie and you find the only honest one; in others everyone tells the truth and one of the police facts is fake. Accuse, then tap the fact that proves it. Then send your grid to a friend and dare them to beat it.</p>
+  <p>Under the Daily 5 there is a full comic-book crime every week: six chapters, one a day, where you search the scene and question the suspects.</p>
+  <p>${n > 1 ? `<a href="/daily/${n - 1}.html">Daily 5 #${n - 1}</a> &middot; ` : ""}<a href="/dailies.html">Every Daily 5</a></p>
+  <p><a class="btn red" href="/#/daily">Play today's Daily 5 <span class="arr">&rarr;</span></a></p>
+</main>
+<script src="/js/config.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/daily5.js"></script>
+` + foot;
+}
+
+function dailiesList(last) {
+  const url = SITE + "dailies.html";
+  const items = [];
+  for (let n = last; n >= 1; n--) items.push(`    <li><a href="/daily/${n}.html">Daily 5 #${n}</a> <span class="case-meta">${longDate(dailyDate(n))}</span></li>`);
+  return head({ title: "Every Daily 5: five free \"who's lying?\" cases a day | LiarHunt", description: "Every past LiarHunt Daily 5, free to play: five quick logic cases a day. Catch the liar, find the one honest witness, spot the fake fact.", url, image: dailyImage, type: "website", jsonld: [crumbs([["LiarHunt", SITE], ["Every Daily 5", url]])] }) +
+`<main id="main" class="wrap doc">
+  <h1>Every Daily 5</h1>
+  <p class="lede">Five quick cases a day, the same for everyone: catch the liar, find the one honest witness, spot the fake fact. Here is every Daily so far, free to play.</p>
+  <p><a class="btn red" href="/#/daily">Play today's Daily 5 <span class="arr">&rarr;</span></a></p>
+  <ul class="d5-list">
+${items.join("\n")}
+  </ul>
+  <p>Today's Daily 5 is on <a href="/">the home page</a>, next to this week's six-chapter case.</p>
+</main>
+` + foot;
+}
+
+// The sitemap's Daily lines (rewritten between the markers; the rest of sitemap.xml stays hand-written).
+function dailySitemapBlock(last) {
+  const lines = [`  <url><loc>${SITE}dailies.html</loc><lastmod>${dailyDate(Math.max(1, last))}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`];
+  for (let n = last; n >= 1; n--) lines.push(`  <url><loc>${SITE}daily/${n}.html</loc><lastmod>${dailyDate(n + 1)}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>`);
+  return `<!-- DAILY-PAGES: written by tools/build-case-pages.mjs -->\n${lines.join("\n")}\n  <!-- /DAILY-PAGES -->`;
+}
+const sitemapWith = (last) => read("sitemap.xml").replace(/\r\n/g, "\n").replace(/<!-- DAILY-PAGES[\s\S]*?<!-- \/DAILY-PAGES -->/, () => dailySitemapBlock(last));
+
 // Generated files. The live story's page depends on the date, so --check also accepts it as built on any earlier day
 // of the story, or for tomorrow (a page built in India can be a day ahead of GitHub's clock): it only fails when the
 // page doesn't match any of those, and notes when a rebuild would list a newly unsealed chapter.
 const out = [["cases.html", listPage()], ...stories.map((s) => [`cases/${s.st.id}.html`, casePage(s)]), ["llms.txt", llmsTxt()]];
 const variants = {};
+// The Daily 5 archive: a computer a day ahead or behind (India vs GitHub's clock) builds one page more or fewer.
+for (let n = 1; n <= DAILY_LAST; n++) out.push([`daily/${n}.html`, dailyPage(n)]);
+out.push(["dailies.html", dailiesList(DAILY_LAST)], ["sitemap.xml", sitemapWith(DAILY_LAST)]);
+variants["dailies.html"] = [DAILY_LAST - 1, DAILY_LAST + 1].filter((k) => k >= 1).map(dailiesList);
+variants["sitemap.xml"] = [DAILY_LAST - 1, DAILY_LAST + 1].filter((k) => k >= 1).map(sitemapWith);
 stories.filter((s) => s.live).forEach((s) => {
   variants[`cases/${s.st.id}.html`] = s.st.chapters.map((c) => c.date).filter((d) => d <= TOMORROW).map((d) => casePage(s, d));
 });
@@ -354,7 +446,8 @@ out.forEach(([f, html]) => {
   const same = now === html;
   if (CHECK) {
     if (same) return;
-    if (now !== null && (variants[f] || []).indexOf(now) >= 0) { console.log(`note: ${f} lists fewer chapters than have unsealed; run node tools/build-case-pages.mjs to add them`); return; }
+    if (now !== null && (variants[f] || []).indexOf(now) >= 0) { console.log(`note: ${f} was built on another day; run node tools/build-case-pages.mjs to bring it up to today`); return; }
+    if (now === null && /^daily\/\d+\.html$/.test(f) && +f.match(/\d+/)[0] >= DAILY_LAST) { console.log(`note: ${f} (yesterday's Daily 5) has no page yet; run node tools/build-case-pages.mjs`); return; }
     stale++; console.log(`✗ ${f} is ${now === null ? "missing" : "out of date"}: run node tools/build-case-pages.mjs`);
     return;
   }

@@ -1,7 +1,11 @@
-// Cloudflare hosting: the repo root is served as static files (no Worker code, so requests are free and unlimited).
-// .assetsignore lists what is not uploaded. _headers sets the response headers.
+// Cloudflare hosting: the repo root is served as static files. .assetsignore lists what is not uploaded.
+// _headers sets the response headers.
+// Since D-019 (2026-12-20) a small Worker (worker/index.js) answers /api/* only: the counters for the Daily 5 and the
+// hunches, and the Monday web push. run_worker_first keeps every other request on the static asset store, so pages
+// and art stay free and unlimited; only /api calls count toward the Workers free plan (100,000 requests a day).
 {
   "name": "liarhunt",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "routes": [
     { "pattern": "liarhunt.com", "custom_domain": true },
@@ -9,8 +13,23 @@
   ],
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     // Serve /privacy.html as-is, like GitHub Pages did (the default would redirect it to /privacy).
     "html_handling": "none",
     "not_found_handling": "404-page"
-  }
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "TALLY", "class_name": "Tally" }]
+  },
+  // SQLite-backed Durable Objects work on the Workers free plan. Never edit or remove a shipped migration: add a new tag.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tally"] }],
+  // The Monday alert: 14:00 UTC is 9 AM in New York, 6 AM in Los Angeles, 7:30 PM in India.
+  "triggers": { "crons": ["0 14 * * 1"] },
+  "vars": {
+    // Public half of the web push key (same as push.vapidPublic in js/config.js). The private half is the secret VAPID_PRIVATE_JWK.
+    "VAPID_PUBLIC": "BGP-Je3X6U3EwJtmmgXIW_6Hb_Dohl4lf-RF7X7LQNWJOxI1uUKHsrDKeXRq17juokCJUXABkIwiR1umhrecIRs",
+    "VAPID_SUBJECT": "https://liarhunt.com"
+  },
+  "observability": { "enabled": true }
 }
