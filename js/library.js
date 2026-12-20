@@ -13,5 +13,8 @@ window.LH_LIBRARY = [
     hook: "At 11:40 PM the trumpet stopped. Somebody had put something in Gus Fontaine's water." },
   { id: "whiteout", file: "js/story-whiteout.js", title: "Whiteout", tag: "File 50", place: "Bearclaw Lodge, Telluride, Colorado",
     art: "assets/story/whiteout/", thumb: "cover-wide", chapters: 6, ran: "14 to 19 Dec 2026",
-    hook: "Check-in for the final closed at 8:30. They found Cass Rowan at 8:50, locked in the snowcat shed." }
+    hook: "Check-in for the final closed at 8:30. They found Cass Rowan at 8:50, locked in the snowcat shed." },
+  { id: "last-will", file: "js/story-last-will.js", title: "The Last Will", tag: "File 51", place: "Whitlock House, Savannah, Georgia",
+    art: "assets/story/last-will/", thumb: "cover-wide", chapters: 6, ran: "21 to 26 Dec 2026",
+    hook: "At 9 PM the family heard Adelaide Whitlock's will. It left everything to her nephew. Her housekeeper stood up: \"That's not what she signed.\"" }
 ];
