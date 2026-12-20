@@ -179,14 +179,15 @@ function casePage(s, asOf = TODAY) {
   const size = webpSize(cover);
   const title = `${st.title}: Free Detective Mystery Game in ${city(st.place)} | LiarHunt`;
   const description = `${st.hook} ${people.length} suspects, ${st.chapters.length} chapters. Search the scene, catch the liar and prove it. Free in your browser, no download.`;
-  // A story still running lists the chapters that have unsealed (always chapter 1); the rest unseal one a day in the game.
+  // A story still running lists the chapters dated up to the build day (always chapter 1), so a new page doesn't show every
+  // teaser at once; in the game itself (D-019) solving a chapter opens the next one straight away.
   const shown = s.live ? st.chapters.filter((c, i) => i === 0 || c.date <= asOf) : st.chapters;
   const chapters = shown.map((c) => `    <li><b>Chapter ${c.n}, ${esc(c.day)}: ${esc(c.title)}.</b> ${esc(c.teaser)}${c.skill ? `<br><span class="skill-note">Skill practised: <b>${esc(c.skill.name)}.</b> ${esc(c.skill.tip)}</span>` : ""}</li>`).join("\n");
   const left = st.chapters.length - shown.length;
   const rest = s.live && left > 0
-    ? `\n  <p>${left === 1 ? `Chapter ${st.chapters.length} unseals` : `Chapters ${shown.length + 1} to ${st.chapters.length} unseal one a day`} in the game, at midnight on your own clock. Every chapter that has unsealed stays open, so you can catch up.</p>` : "";
+    ? `\n  <p>${left === 1 ? `Chapter ${st.chapters.length} opens` : `Chapters ${shown.length + 1} to ${st.chapters.length} open`} in the game as you solve the ones before them. Nothing closes, so you can play at your own pace.</p>` : "";
   const status = s.live
-    ? `The case runs ${esc(when(s))}, one chapter a day. A new chapter unseals at midnight on your own clock.`
+    ? `This week's case (${esc(when(s))}). Play the six chapters in order at your own pace: solving one opens the next.`
     : `A past case. It ran ${esc(when(s))}, and every chapter is open: play it from chapter 1 at your own pace.`;
   const others = stories.filter((o) => o !== s).slice(0, 3);
   const related = others.length ? `
@@ -273,7 +274,7 @@ const LLMS_PAGES = [
   ["How to play", "how-to-play.html", "rules, stamps, streaks, tips and FAQ."],
   ["About LiarHunt", "about.html", "who makes it, the fair-play rules every case follows, and a press kit."],
   ["Free browser detective games", "browser-detective-games.html", "what a detective game in the browser can be, with no download, and the cases you can play now."],
-  ["Daily detective game", "daily-detective-game.html", "how LiarHunt works as a daily habit: one chapter a day, six a week, a streak that forgives a missed day."],
+  ["Daily detective game", "daily-detective-game.html", "how LiarHunt works as a daily habit: five quick cases a day, a six-chapter case a week, a streak that forgives a missed day."],
   ["Online mystery games", "online-mystery-games.html", "a solo murder and crime mystery game online, played chapter by chapter."],
   ["Find the liar game", "find-the-liar-game.html", "how catching a liar works: a statement that can't be true, broken by evidence."],
   ["Every Daily 5", "dailies.html", "every Daily 5 so far: five quick logic cases a day (catch the liar, find the one honest witness, spot the fake fact), each day on its own playable page."],
@@ -292,15 +293,15 @@ function llmsTxt() {
   });
   return `# LiarHunt
 
-> LiarHunt is a free detective game played in the web browser at ${SITE}. Each week brings one crime told in six chapters, one a day from Monday to Saturday. Players search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. It works on phones, tablets and computers, with nothing to download and no account.
+> LiarHunt is a free detective game played in the web browser at ${SITE}. Each week brings one crime told in six chapters, played in order at your own pace, and every day brings the Daily 5: five quick cases, the same for everyone. Players search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. It works on phones, tablets and computers, with nothing to download and no account.
 
 ## Facts
 
 - Price: free.
 - Platform: any modern web browser (mobile and desktop). No app, no download, no sign-up.
-- Format: one story a week, six chapters. A new chapter unseals at midnight on the player's own clock, Monday to Saturday. Each chapter takes about six minutes.
+- Format: one story a week, six chapters played in order (solving one opens the next); each chapter takes about six minutes. Plus the Daily 5: five quick cases a day (catch the liar, find the one honest witness, spot the fake fact), new at midnight on the player's own clock.
 - Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
-- Missed days: every unsealed chapter stays open. Earlier stories move to "Past cases" on the home page and stay playable from chapter 1.
+- Missed days: nothing closes. Earlier stories move to "Past cases" on the home page and stay playable from chapter 1.
 - Progress is saved in the player's browser on that device.
 - Who it suits: players who like daily puzzle games, whodunits and murder mysteries, logic and deduction puzzles, and games where you cross-examine witnesses and catch a contradiction.
 - How it differs from logic-grid mysteries: each case is a story with characters, a scene to search and statements to break with evidence, not a grid to fill in.
@@ -373,7 +374,7 @@ ${cases}
   </div>
   <h2>How the Daily 5 works</h2>
   <p>Every day LiarHunt posts five new cases, the same for everyone, from a warm-up to a twist. Most hide one liar. In some, two people lie and you find the only honest one; in others everyone tells the truth and one of the police facts is fake. Accuse, then tap the fact that proves it. Then send your grid to a friend and dare them to beat it.</p>
-  <p>Under the Daily 5 there is a full comic-book crime every week: six chapters, one a day, where you search the scene and question the suspects.</p>
+  <p>Under the Daily 5 there is a full comic-book crime every week: six chapters you play in order, where you search the scene and question the suspects.</p>
   <p>${n > 1 ? `<a href="/daily/${n - 1}.html">Daily 5 #${n - 1}</a> &middot; ` : ""}<a href="/dailies.html">Every Daily 5</a></p>
   <p><a class="btn red" href="/#/daily">Play today's Daily 5 <span class="arr">&rarr;</span></a></p>
 </main>

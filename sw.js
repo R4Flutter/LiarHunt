@@ -42,7 +42,7 @@ self.addEventListener("fetch", function (e) {
    Empty, so there is nothing to decrypt; the words live here. Tapping it opens this week's case. */
 self.addEventListener("push", function (e) {
   e.waitUntil(self.registration.showNotification("A new LiarHunt case is open", {
-    body: "Chapter 1 just unsealed. Five suspects, one liar a day. Can you call it by Tuesday?",
+    body: "Five suspects, six chapters, play them at your own pace. Can you name the planner by chapter 2?",
     icon: "assets/icon-192.png",
     badge: "assets/icon-192.png",
     tag: "liarhunt-monday",

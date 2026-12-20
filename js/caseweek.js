@@ -1,10 +1,11 @@
 /*
-  LIARHUNT, Case Week: one crime a week, a chapter a day.
+  LIARHUNT, Case Week: one crime a week in six chapters, played in order: solving one opens the next (D-019).
   Plays window.LH_STORY (js/story-*.js). Every chapter: search, question and present, deduce, hunch.
   The finale is a report checked three answers at a time. Progress lives in localStorage (CW_KEY);
   the classic game's save ("whoslying:v1") is never touched.
   Test another day with ?dev=1&date=YYYY-MM-DD. It only works on this computer (localhost, 127.0.0.1, *.localhost,
-  *.test or a file), never on liarhunt.com, so nobody can open a chapter before its day (T-3).
+  *.test or a file), never on liarhunt.com. Chapters no longer wait for their date (D-019, 2026-12-20); the dates still
+  mark the story's week (case pages, the next story's date) and the streak counts days with any solve.
 */
 (function () {
   "use strict";
@@ -117,7 +118,8 @@
   function C(n) { return S.ch[n] || (S.ch[n] = { step: 0, found: [], asked: [], tried: [], misses: 0, hints: 0, started: 0, done: false, blanks: {}, tl: [], locked: [], picks: {} }); }
 
   function chap(n) { return CH[n - 1]; }
-  function released(c) { return c.date <= today(); }
+  // D-019: a chapter opens when the one before it is solved (chapter 1 is always open), not on its date.
+  function released(c) { return c.n === 1 || !!(S.ch[c.n - 1] && S.ch[c.n - 1].done); }
   function current() { var cur = null; CH.forEach(function (c) { if (released(c)) cur = c; }); return cur; }
   function nextUnreleased() { for (var i = 0; i < CH.length; i++) if (!released(CH[i])) return CH[i]; return null; }
   function findingOf(c) { var f = null; c.steps.forEach(function (s) { if (s.finding) f = s.finding; }); return f; }
@@ -127,14 +129,22 @@
   function weekOf(dateISO) { var p = dateISO.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); }
   // Chapters solved on their own day, in a row, across stories (R-2). Days with no chapter (Sundays, a gap
   // before the next story) aren't on the calendar, so they never break it. One missed chapter a week is free.
+  // D-019: days in a row on which the player solved something: a chapter of this week's case (S.days) or a whole
+  // Daily 5 (js/daily5.js saves its finish day as r.on). Today can't break it while it's still going; one missed day
+  // a week is free.
+  function solvedDays() {
+    var set = {};
+    S.days.forEach(function (d) { set[d] = 1; });
+    try { var d5 = JSON.parse(localStorage.getItem("liarhunt:daily5:v1") || "null"); if (d5 && d5.r) Object.keys(d5.r).forEach(function (k) { var r = d5.r[k]; if (r && r.on && r.grid && r.grid.length >= 5) set[r.on] = 1; }); } catch (e) { /* no Daily 5 yet */ }
+    return set;
+  }
   function streak() {
-    var t = today(), list = S.cal.filter(function (d) { return d <= t; }), cur = 0, used = {};
-    for (var i = list.length - 1; i >= 0; i--) {
-      var d = list[i];
-      if (S.days.indexOf(d) >= 0) { cur++; continue; }
-      if (d === t) continue;                       // today's chapter is still open: it can't break the streak yet
-      if (!used[weekOf(d)]) { used[weekOf(d)] = 1; continue; } // one free miss a week
-      break;
+    var set = solvedDays(), t = today(), p = t.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]), cur = 0, used = {};
+    for (var i = 0; i < 400; i++) {
+      var x = iso(d);
+      if (set[x]) cur++;
+      else if (x !== t) { if (used[weekOf(x)]) break; used[weekOf(x)] = 1; }
+      d.setDate(d.getDate() - 1);
     }
     if (cur > (S.best || 0)) { S.best = cur; save(); }
     return cur;
@@ -159,7 +169,7 @@
     var s = streak();
     var tally = ""; for (var i = 0; i < Math.min(s, 9); i++) tally += "<i" + ((i + 1) % 5 === 0 ? ' class="x"' : "") + "></i>";
     return '<header class="bar"><div class="wrap bar-in">' + inner + nav() +
-      '<div class="streak" title="Chapters solved on their own day, in a row. Sundays and one missed chapter a week don\'t break it.">' + (s ? '<span class="tally" aria-hidden="true">' + tally + "</span>" + s + " <small>day streak</small>" : "<small>No streak yet</small>") + "</div>" +
+      '<div class="streak" title="Days in a row you solved a chapter or the Daily 5. One missed day a week doesn\'t break it.">' + (s ? '<span class="tally" aria-hidden="true">' + tally + "</span>" + s + " <small>day streak</small>" : "<small>No streak yet</small>") + "</div>" +
       "</div></header>";
   }
   // Where the cover's torch rests: ST.cover.focus = { wide: [x%, y%], tall: [x%, y%] } (the tall pair is for phones).
@@ -233,9 +243,9 @@
     autoScroll();
   }
 
-  /* ---------- "Pick your case" (D-019): this week's case and the Daily 5, side by side under the cover ----------
-     On a fresh visit to the home page the cover shows for a moment, then the page glides down to these two cards
-     (autoScroll); any scroll, tap or key first stops the glide. The cards slide in as they come into view. */
+  /* ---------- "Pick your case" (D-019): this week's case, then the Daily 5 under it, below the cover ----------
+     A first-time visitor sees the cover for a moment, then the page glides down to these two cards (autoScroll);
+     any scroll, tap or key first stops the glide. Returning players aren't moved. The cards slide in when seen. */
   function pickSection() {
     var cur = current(), last = CH[CH.length - 1], line, btn;
     if (!cur) {
@@ -267,10 +277,17 @@
     var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { el.classList.add("in"); io.disconnect(); } }); }, { threshold: 0.15 });
     io.observe(el);
   }
+  var SEEN_KEY = "liarhunt:welcomed";
+  function firstVisit() {
+    var seen = false;
+    try { seen = !!localStorage.getItem(SEEN_KEY) || !!localStorage.getItem("liarhunt:daily5:v1"); localStorage.setItem(SEEN_KEY, today()); } catch (e) { /* storage blocked: treat as new */ }
+    return !seen && !Object.keys(S.ch).length && !S.days.length;
+  }
   function autoScroll() {
     if (autoDone || LIB) return;
     autoDone = true;
     if (location.hash && location.hash !== "#/" && location.hash !== "#") return;
+    if (!firstVisit()) return;
     var stopped = false, kinds = ["wheel", "touchstart", "keydown", "pointerdown"];
     function stop() { stopped = true; kinds.forEach(function (k) { removeEventListener(k, stop, true); }); }
     kinds.forEach(function (k) { addEventListener(k, stop, { capture: true, passive: true }); });
@@ -341,19 +358,18 @@
     var days = [];
     CH.forEach(function (c, i) {
       days.push(c);
-      if (c.day === "Saturday" && i < CH.length - 1) days.push({ off: true, date: "", day: "Sunday" });
     });
     var cur = current();
     var tiles = days.map(function (c) {
       if (c.off) return '<div class="day off" aria-label="Sunday, no chapter"><span class="d">Sunday</span><span class="n">&ndash;</span><span class="s">No chapter. Rest.</span></div>';
       var p = S.ch[c.n], rel = released(c), done = p && p.done;
       var cls = done ? "done" : rel ? "open" : "sealed", th = rel ? thumbOf(c) : "";
-      var inner = (th ? '<img class="art" src="' + img(th, "sm") + '" alt="" loading="lazy">' : "") + '<span class="d">' + esc(dayLabel(c.date)) + '</span><span class="n">' + c.n + '</span><span class="t">' + (rel ? esc(c.title) : icon("lock", "lock") + " Sealed") + "</span>" +
-        '<span class="s">' + (done ? "Solved in " + fmt(p.t) + " &middot; " + p.stamps.filter(Boolean).length + "/3" : rel ? (p && p.started ? "In progress" : LIB ? "Open" : cur && cur.n === c.n ? "Open now" : "Catch up") : "Unseals " + esc(dayLabel(c.date))) + "</span>";
+      var inner = (th ? '<img class="art" src="' + img(th, "sm") + '" alt="" loading="lazy">' : "") + '<span class="d">' + esc(c.day) + '</span><span class="n">' + c.n + '</span><span class="t">' + (rel ? esc(c.title) : icon("lock", "lock") + " Locked") + "</span>" +
+        '<span class="s">' + (done ? "Solved in " + fmt(p.t) + " &middot; " + p.stamps.filter(Boolean).length + "/3" : rel ? (p && p.started ? "In progress" : LIB ? "Open" : cur && cur.n === c.n ? "Open now" : "Catch up") : "Solve chapter " + (c.n - 1) + " first") + "</span>";
       if (cls === "open" && !LIB && !(cur && cur.n === c.n)) cls = "open catch";
       return rel ? '<a class="day ' + cls + '" href="#/ch/' + c.n + '">' + inner + "</a>" : '<div class="day sealed">' + inner + "</div>";
     }).join("");
-    return '<section class="sec" aria-labelledby="wk"><div class="sec-h"><h2 id="wk">' + (LIB ? "The chapters" : "This week") + "</h2><p>One crime, " + CH.length + (LIB ? " chapters. Play them in order; each one builds on the last." : " chapters. Each one unseals at midnight on your own clock.") + "</p></div>" +
+    return '<section class="sec" aria-labelledby="wk"><div class="sec-h"><h2 id="wk">' + (LIB ? "The chapters" : "This week") + "</h2><p>One crime, " + CH.length + " chapters. Play them in order: solving one opens the next." + "</p></div>" +
       '<div class="week">' + tiles + "</div></section>";
   }
 
@@ -385,7 +401,7 @@
     Object.keys(S.rec).forEach(function (k) { var r = S.rec[k]; Object.keys(t).forEach(function (f) { t[f] += r[f] || 0; }); });
     if (!t.solved) return "";
     var tiles = [
-      [S.best || 0, "Best streak", "Chapters solved on their day in a row"],
+      [S.best || 0, "Best streak", "Days in a row with a solve"],
       [t.solved, t.solved === 1 ? "Chapter solved" : "Chapters solved", ""],
       [t.clean, "Perfect", "All three stamps"],
       [t.closed, t.closed === 1 ? "Case closed" : "Cases closed", ""],
@@ -516,7 +532,7 @@
     if (el) el.focus({ preventScroll: true });
   }
   function stepTitle(s) { return { search: "Search", interview: "Question the staff", deduce: "Write it up", hunch: "Your hunch", records: "Read the records", timeline: "Rebuild the hour", report: "The final report" }[s.type]; }
-  function stepAsk(s) { return s.type === "hunch" ? "Who is behind the whole thing? Lock in your hunch. It's revealed when the case closes, with how many days you called it." : ""; }
+  function stepAsk(s) { return s.type === "hunch" ? "Who is behind the whole thing? Lock in your hunch. It's revealed when the case closes, with how many chapters you called it." : ""; }
 
   function doneSummary(n, s, i) {
     var p = C(n);
@@ -621,7 +637,7 @@
   function rankHTML(from, r) {
     if (from > CH.length) return "";
     // "Top X%" only when it's a brag (half or better); otherwise just the day and how many closed the case.
-    return "You called it from <b>" + esc(chap(from).day) + "</b>" + (r && r.top && r.top <= 50 ? ", earlier than most: top <b>" + r.top + "%</b> of " + r.of.toLocaleString() + " detectives." : r && r.top ? ". " + r.of.toLocaleString() + " detectives have closed this case." : ".");
+    return "You called it from <b>chapter " + from + "</b>" + (r && r.top && r.top <= 50 ? ", earlier than most: top <b>" + r.top + "%</b> of " + r.of.toLocaleString() + " detectives." : r && r.top ? ". " + r.of.toLocaleString() + " detectives have closed this case." : ".");
   }
   var crowdCache = {}, rankSent = {};
   function crowdHTML(r) {
@@ -652,11 +668,11 @@
   }
   function finalePanel(n) {
     var s = chap(n).steps[0], m = ST.people[s.mastermind], hc = hunchScore(s.mastermind);
-    var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>" + esc(c.day) + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
+    var hs = CH.map(function (c) { var h = S.hunches[c.n]; return h ? "<li>Chapter " + c.n + ": <b>" + esc(ST.people[h].name) + "</b>" + (h === s.mastermind ? " &check;" : "") + "</li>" : ""; }).join("");
     return '<article class="panel"><div class="closed-panel"><img class="crown" src="' + img(ST.closed.img) + '" alt="' + esc(ST.closed.alt) + '"><span class="big-stamp">CASE CLOSED</span>' +
       '<div class="caption"><span class="tag">' + esc(s.epilogueTag || "Case closed") + '</span>' + esc(s.epilogue) + "</div>" +
       '<div class="person caught"><div class="face"><img class="calm" src="' + img(m.img, "sm") + '" alt=""><img class="caught" src="' + img(m.caught, "sm") + '" alt=""></div><div><div class="who"><b>' + esc(m.name) + '</b><span>' + esc(s.plannerLabel || "Planned it") + '</span></div><p style="margin-top:8px">' + esc(s.summary || "") + "</p></div></div>" +
-      (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " days.</b>" + (hc.right === hc.of ? " Every single day." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><p class="crowd" data-rank="1">' + rankHTML(calledFrom(s.mastermind), C(n).rank) + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
+      (hs ? '<div class="caption"><span class="tag">Your hunches this week</span><p style="margin:0 0 6px"><b>You called it ' + hc.right + " of " + hc.of + " chapters.</b>" + (hc.right === hc.of ? " Every single time." : hc.right === 0 ? " " + esc(m.name.split(" ")[0]) + " fooled you all week." : "") + '</p><p class="crowd" data-rank="1">' + rankHTML(calledFrom(s.mastermind), C(n).rank) + '</p><ul style="margin:0;padding-left:1.1rem">' + hs + "</ul></div>" : "") +
       (LIB ? '<p class="caption">That was a past case. <a class="link" href="' + HOME_URL + '">Play this week&rsquo;s case</a></p>' : ST.next.date > today() ? '<p class="caption">' + esc(ST.next.text) + ' <span class="countdown" data-cd="' + ST.next.date + '" style="font-size:1.4rem">' + untilDate(ST.next.date) + "</span></p>" : '<p class="caption">The next case is on its way. Check back soon.</p>') + "</div></article>";
   }
 
@@ -887,7 +903,7 @@
     p.done = true; p.step = c.steps.length; p.t = Math.round((Date.now() - p.started) / 1000); p.solvedOn = today();
     p.stamps = p.assisted ? [false, false, false] : [p.misses === 0, p.t <= (ST.par || 360), p.hints === 0];
     var onDay = p.solvedOn === c.date;
-    if (onDay && !LIB && S.days.indexOf(c.date) < 0) S.days.push(c.date);
+    if (!LIB && S.days.indexOf(p.solvedOn) < 0) S.days.push(p.solvedOn);   // D-019: any day with a solve counts
     recNow();
     save(); track("chapter_solved", { chapter: n, time: p.t, misses: p.misses, hints: p.hints, on_day: onDay, stamps: p.stamps.filter(Boolean).length, streak: streak(), assisted: !!p.assisted });
     renderSteps(n, false);
@@ -945,7 +961,7 @@
     var how = p.assisted ? (lie ? "The chief caught the liar" : "Case closed by the chief") : (lie ? "Caught the liar" : "Case closed") + " in " + fmt(p.t) + " " + stampTxt + (g ? "" : ", " + p.misses + (p.misses === 1 ? " miss" : " misses"));
     // Hunch tally only on the finale: earlier it would hint at who planned it.
     var hc = c.steps[0].mastermind ? hunchScore(c.steps[0].mastermind) : null;
-    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (g ? g + "\n" : "") + how + (hc && hc.of ? (p.rank && p.rank.from <= CH.length ? "\nCalled it from " + chap(p.rank.from).day + (p.rank.top && p.rank.top <= 50 ? ", top " + p.rank.top + "% of detectives" : "") : "\nCalled it " + hc.right + " of " + hc.of + " days") : "") +
+    return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (g ? g + "\n" : "") + how + (hc && hc.of ? (p.rank && p.rank.from <= CH.length ? "\nCalled it from chapter " + p.rank.from + (p.rank.top && p.rank.top <= 50 ? ", top " + p.rank.top + "% of detectives" : "") : "\nCalled it " + hc.right + " of " + hc.of + " chapters") : "") +
       "\nWeek " + marks + (st >= 2 ? "\n" + st + " day streak" : "") + "\nhttps://liarhunt.com/?" + (LIB ? "case=" + encodeURIComponent(ST.id) + "&" : "") + "utm_source=share";
   }
   function share(n) {
@@ -956,12 +972,10 @@
   }
   function remind() {
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LiarHunt//Case Week//EN", "CALSCALE:GREGORIAN"];
-    var list = CH.filter(function (c) { return !released(c); });
-    if (!list.length) {
-      // The next story is late (its date has passed): don't write a reminder for a day that's already gone.
-      if (ST.next.date <= today()) { toast("The next case is on its way. Check back soon."); return; }
-      list = [{ n: 0, date: ST.next.date, title: "A new case" }];
-    }
+    // D-019: chapters open as soon as the one before is solved, so the only date worth a reminder is the next case.
+    // The next story is late (its date has passed): don't write a reminder for a day that's already gone.
+    if (ST.next.date <= today()) { toast("The next case is on its way. Check back soon."); return; }
+    var list = [{ n: 0, date: ST.next.date, title: "A new case" }];
     list.forEach(function (c) {
       var d = c.date.replace(/-/g, "");
       lines.push("BEGIN:VEVENT", "UID:" + ST.id + "-" + c.n + "@liarhunt.com", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
@@ -972,7 +986,7 @@
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" })); a.download = "liarhunt-chapters.ics";
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     // Chapters open at midnight; the reminder is an evening nudge to play that day (D-4).
-    toast("Calendar file ready: a reminder at 8 PM on each chapter day. Open it to save them."); track("remind");
+    toast("Calendar file ready: a reminder at 8 PM on the day the next case opens. Open it to save it."); track("remind");
   }
 
   function personCard(who) {

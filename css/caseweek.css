@@ -637,7 +637,8 @@ dialog[open] .debrief { animation: card-in 520ms var(--ease) both; }
 .pick { padding: clamp(36px, 7vw, 72px) 0 clamp(28px, 5vw, 48px); scroll-margin-top: 62px; border-bottom: var(--edge) solid var(--ink); background: var(--night-2); }
 .pick-h { font-family: var(--display); font-size: clamp(2rem, 6vw, 3rem); text-transform: uppercase; line-height: 1; margin: 0 0 22px; }
 .pick-cards { display: grid; gap: 22px; }
-@media (min-width: 760px) { .pick-cards { grid-template-columns: 1fr 1fr; align-items: stretch; } }
+/* stacked: this week's case first, the Daily 5 under it (owner, 2026-12-20) */
+.pick-cards { max-width: 760px; }
 .pick-card { position: relative; display: flex; flex-direction: column; gap: 10px; background: var(--paper); color: var(--ink); border: var(--edge) solid var(--ink); border-radius: var(--r); padding: 18px 18px 20px; box-shadow: 6px 6px 0 var(--red); }
 .pick-card h3 { font-family: var(--display); font-size: clamp(1.9rem, 5vw, 2.5rem); text-transform: uppercase; line-height: 1; margin: 0; }
 .pick-card p { margin: 0; color: var(--ink-2); }
@@ -652,7 +653,7 @@ dialog[open] .debrief { animation: card-in 520ms var(--ease) both; }
   .pick .pick-h, .pick-card { opacity: 0; transition: opacity 600ms var(--ease), transform 700ms var(--ease); }
   .pick .pick-h { transform: translateY(14px); }
   .pick-week { transform: translateX(-48px) rotate(-1.5deg); }
-  .pick-daily { transform: translateX(48px) rotate(1.5deg); transition-delay: 120ms; }
+  .pick-daily { transform: translateX(48px) rotate(1.5deg); transition-delay: 220ms; }
   .pick.in .pick-h, .pick.in .pick-card { opacity: 1; transform: none; }
 }
 
