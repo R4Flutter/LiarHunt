@@ -100,41 +100,70 @@
     return "";
   }
 
+  // Layout helpers: on the home page each band gets its own .wrap; on /daily/<n>.html the page already is one.
+  var H = PAGE ? "h2" : "h1";
+  function W(cls, inner) { return '<div class="' + (PAGE ? "" : "wrap ") + cls + '">' + inner + "</div>"; }
+  function panel(no, title, ask, on, body, label) {
+    return '<section class="panel d5-panel' + (on ? " on" : "") + '" aria-label="' + (label || title) + '"><header class="panel-h">' + (no ? '<span class="k">' + no + "</span>" : "") +
+      "<h2>" + title + "</h2>" + (ask ? '<p class="ask">' + ask + "</p>" : "") + '</header><div class="panel-b">' + body + "</div></section>";
+  }
+  function tiles(r, cls) { return '<span class="' + (cls || "d5-tiles") + '" aria-hidden="true">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="' + ((r && r.grid.charAt(k)) || "") + '"></i>'; }).join("") + "</span>"; }
+
   function caseHTML(n, k) {
-    var c = casesOf(n)[k], r = runOf(n), q = r.picks[k], ph = phase(n, k), m = c.mode;
-    var showAns = ph === "result";
+    var c = casesOf(n)[k], r = runOf(n), q = r.picks[k], ph = phase(n, k), m = c.mode, done = ph === "result";
     var tapSus = (ph === "accuse" && m !== "planted") || (ph === "prove" && m === "planted");
     var tapClue = (ph === "accuse" && m === "planted") || (ph === "prove" && m !== "planted");
+    var fresh = view.fresh ? " fresh" : "";
+
+    var sus = c.suspects.map(function (s, i) {
+      var cls = "d5-card", word = "", chip = "";
+      if (q && m !== "planted" && q.a === i) { cls += " picked"; chip = '<span class="d5-chip">' + (m === "honest" ? "Your pick" : "Accused") + "</span>"; }
+      if (done) {
+        word = m === "liar" ? (i === c.answer ? "Liar" : "") : m === "honest" ? (i === c.answer ? "Honest" : "Liar") : (c.proof[0] === i ? "Proof" : "");
+        cls += word ? (word === "Honest" ? " key truth" : " key") : " out";
+      }
+      return '<button class="' + cls + '" data-d5s="' + i + '"' + (tapSus ? "" : " disabled") + ' aria-label="' + esc(s.name + ", " + s.role + ": " + s.says + (word ? ". " + word : "")) + '">' +
+        '<span class="d5-fig">' + window.WL.avatar(s.name) + (word ? '<span class="stamp' + fresh + '">' + word + "</span>" : "") + chip + "</span>" +
+        '<span class="d5-plate"><b>' + esc(s.name) + "</b><span>" + esc(s.role) + '</span></span><q class="d5-q">' + esc(s.says) + "</q></button>";
+    }).join("");
+
     var clues = c.clues.map(function (t, i) {
-      var cls = "d5-clue";
+      var cls = "d5-clue", tag = "";
       if (ph === "prove" && m !== "planted" && view.sel.indexOf(i) >= 0) cls += " sel";
       if (q && m === "planted" && q.a === i) cls += " picked";
-      if (showAns) { if (m === "planted" ? i === c.answer : c.proof.indexOf(i) >= 0) cls += " key"; if (q.p && q.p.indexOf(i) >= 0 && m !== "planted") cls += " mine"; }
-      return '<li><button class="' + cls + '" data-d5c="' + i + '"' + (tapClue ? "" : " disabled") + "><span>" + (i + 1) + "</span>" + esc(t) + "</button></li>";
+      if (done) {
+        var key = m === "planted" ? i === c.answer : c.proof.indexOf(i) >= 0;
+        if (key) { cls += " key"; tag = '<span class="d5-tag">' + (m === "planted" ? "Fake" : "Proof") + "</span>"; }
+        else if (q.p && q.p.indexOf(i) >= 0 && m !== "planted") cls += " mine";
+      }
+      return '<li><button class="' + cls + '" data-d5c="' + i + '"' + (tapClue ? "" : " disabled") + '><span class="n">' + (i + 1) + '</span><span class="t">' + esc(t) + "</span>" + tag + "</button></li>";
     }).join("");
-    var sus = c.suspects.map(function (s, i) {
-      var cls = "d5-s";
-      if (q && m !== "planted" && q.a === i) cls += " picked";
-      if (showAns) { var key = m === "planted" ? c.proof[0] === i : i === c.answer; if (key) cls += " key"; }
-      return '<button class="' + cls + '" data-d5s="' + i + '"' + (tapSus ? "" : " disabled") + ' aria-label="' + esc(s.name + ", " + s.role + ": " + s.says) + '"><span class="d5-face">' + window.WL.avatar(s.name) + '</span><span class="d5-who"><b>' + esc(s.name) + "</b><small>" + esc(s.role) + "</small><q>" + esc(s.says) + "</q></span></button>";
-    }).join("");
+
     var vs = VS && VS.n === n && k === 0 && ph === "accuse" ? '<p class="d5-vs-ask"><b>A friend solved ' + VS.score + " of 5 in " + fmt(VS.secs) + ".</b> Can you beat that?</p>" : "";
-    var tail;
-    if (ph === "result") {
-      var head = q.letter === "g" ? "Case closed." : q.letter === "y" ? "You caught them, but that isn&rsquo;t the proof." : "Not this time.";
-      var whoLine = m === "planted" ? "The fake fact was: &ldquo;" + esc(c.clues[c.answer]) + "&rdquo;" : m === "honest" ? name(c, c.answer) + " was the only one telling the truth." : name(c, c.answer) + " was lying.";
-      tail = '<div class="d5-result ' + q.letter + '"><p><span class="d5-sq">' + SQ[q.letter] + "</span><b>" + head + "</b> " + whoLine + "</p><p>" + esc(c.why) + "</p>" + (c.twist ? '<p class="d5-twist">' + esc(c.twist) + "</p>" : "") +
-        '<div class="row"><button class="btn red" data-d5-act="next">' + (k < 4 ? "Next case <span class=\"arr\">&rarr;</span>" : "See your Daily 5") + "</button></div></div>";
+    var head = '<section class="d5-head">' + W("d5-head-in",
+      '<span class="d5-num" aria-hidden="true">0' + (k + 1) + "</span>" +
+      '<p class="chno">Case ' + (k + 1) + " of 5 &middot; " + (LEVEL[c.level] || "") + "</p>" +
+      (m !== "liar" ? '<p class="d5-twistchip">' + (m === "honest" ? "Twist: who&rsquo;s honest?" : "Twist: a fake fact") + "</p>" : "") +
+      "<" + H + ">" + esc(c.title) + "</" + H + '><p class="caption">' + esc(c.setup) + "</p>" + vs) + "</section>";
+
+    var dock;
+    if (done) {
+      var stamp = q.letter === "g" ? "Case closed" : q.letter === "y" ? "No proof" : m === "planted" ? "Wrong fact" : "Wrong suspect";
+      var whoLine = (q.letter === "y" ? "You caught them, but that isn&rsquo;t the proof. " : "") +
+        (m === "planted" ? "The fake fact was: &ldquo;" + esc(c.clues[c.answer]) + "&rdquo;" : m === "honest" ? name(c, c.answer) + " was the only one telling the truth." : name(c, c.answer) + " was lying.");
+      dock = '<div class="d5-dock verdict ' + q.letter + fresh + '" role="status"><div class="d5-vhead"><span class="d5-vstamp">' + stamp + "</span>" + tiles(r) + "</div>" +
+        '<p class="d5-vwho">' + whoLine + '</p><p class="d5-vwhy">' + esc(c.why) + "</p>" + (c.twist ? '<p class="d5-vtwist">' + esc(c.twist) + "</p>" : "") +
+        '<button class="btn red" data-d5-act="next">' + (k < 4 ? "Next case <span class=\"arr\">&rarr;</span>" : "See your Daily 5 <span class=\"arr\">&rarr;</span>") + "</button></div>";
     } else {
-      var need = c.proof.length;
-      tail = '<p class="d5-ask" aria-live="polite">' + askText(c, n, k) + "</p>" + (ph === "prove" && m !== "planted" && need > 1 ? '<div class="row"><button class="btn red" data-d5-act="check"' + (view.sel.length === need ? "" : " disabled") + ">Check " + view.sel.length + " of " + need + "</button></div>" : "");
+      var need = c.proof.length, step = ph === "accuse" ? (m === "planted" ? "Step 1 &middot; the police file" : "Step 1 &middot; the suspects") : (m === "planted" ? "Step 2 &middot; the suspects" : "Step 2 &middot; the police file");
+      dock = '<div class="d5-dock"><p class="d5-ask" aria-live="polite"><span class="mono">' + step + "</span>" + askText(c, n, k) + "</p>" +
+        (ph === "prove" && m !== "planted" && need > 1 ? '<button class="btn red small" data-d5-act="check"' + (view.sel.length === need ? "" : " disabled") + ">Check " + view.sel.length + " of " + need + "</button>" : "") + "</div>";
     }
-    return '<p class="d5-meta">Case ' + (k + 1) + " of 5 &middot; " + (LEVEL[c.level] || "") + (m !== "liar" ? " &middot; " + (m === "honest" ? "Who&rsquo;s honest?" : "A fake fact") : "") + "</p>" + vs +
-      '<h2 class="d5-h">' + esc(c.title) + '</h2><p class="d5-setup">' + esc(c.setup) + "</p>" +
-      (ph !== "result" ? tail : "") +
-      '<section class="d5-sus" aria-label="The suspects">' + sus + "</section>" +
-      '<section class="d5-facts"><h3>What the police confirmed</h3><ol>' + clues + "</ol></section>" +
-      (ph === "result" ? tail : "");
+
+    return head + W("d5-stage",
+      panel(1, "The suspects", m === "planted" ? "All three are telling the truth." : "What each one told the police.", tapSus, '<div class="d5-lineup">' + sus + "</div>") +
+      panel(2, "The police file", m === "planted" ? "One of these facts is fake." : "Confirmed. Every fact here is true.", tapClue, '<ol class="d5-facts">' + clues + "</ol>", "What the police confirmed") +
+      dock);
   }
 
   function crowdText(n) {
@@ -156,18 +185,27 @@
     var r = res(n), list = casesOf(n), t = NO(), more = "";
     if (n !== t && !isDone(res(t))) more = PAGE ? '<a class="btn" href="/#/daily">Play today&rsquo;s Daily 5</a>' : '<a class="btn" href="#/daily">Today&rsquo;s Daily 5 #' + t + "</a>";
     else { var k = nextUnplayed(n); if (k) more = '<a class="btn" href="' + (PAGE ? "/daily/" + k + ".html" : "#/daily/" + k) + '">' + (k === t - 1 ? "Play yesterday&rsquo;s #" : "Play Daily 5 #") + k + "</a>"; }
+    var WORD = { g: "Caught and proved", y: "Caught, wrong proof", r: "Missed" };
     var rows = list.map(function (c, k) {
-      var q = r.picks[k] || {};
-      return '<li><span class="d5-sq">' + SQ[q.letter || "r"] + "</span><div><b>" + esc(c.title) + "</b><p>" + esc(c.why) + "</p></div></li>";
+      var x = (r.picks[k] || {}).letter || "r";
+      return '<li><span class="d5-big"><i class="' + x + '">' + (k + 1) + '</i></span><div><b>' + esc(c.title) + '</b><p><span class="sr">' + WORD[x] + ". </span>" + esc(c.why) + "</p></div></li>";
     }).join("");
-    return '<p class="d5-meta">Daily 5 &middot; #' + n + (n === t ? " &middot; today" : "") + '</p><h2 class="d5-h">' + score(r) + " of 5</h2>" +
-      '<p class="d5-big" aria-label="' + score(r) + ' of 5 cases solved">' + squares(r) + '</p><p class="d5-time">Solved in ' + fmt(r.t) + "</p>" +
-      '<p class="d5-crowd" aria-live="polite">' + crowdText(n) + "</p>" + vsResult(n) +
-      '<div class="row"><button class="btn red" data-d5-act="share">Challenge a friend</button>' + more + "</div>" +
+    var sc = score(r), caught = (r.grid.match(/[gy]/g) || []).length;
+    var big = '<div class="d5-big" role="img" aria-label="' + sc + ' of 5 cases solved">' + r.grid.split("").map(function (x, k) { return '<i class="' + x + '" style="--i:' + k + '">' + (k + 1) + "</i>"; }).join("") + "</div>";
+    var head = '<section class="d5-head">' + W("d5-head-in",
+      '<span class="d5-num" aria-hidden="true">' + sc + "/5</span>" +
+      '<p class="chno">Daily 5 &middot; #' + n + (n === t ? " &middot; today" : "") + "</p>" +
+      '<div class="d5-score"><' + H + ">" + sc + "<small>/5</small></" + H + '><span class="d5-rank">' + RANK[sc] + "</span></div>" + big +
+      '<dl class="d5-stats"><div><dt>Time</dt><dd>' + fmt(r.t) + "</dd></div><div><dt>Caught</dt><dd>" + caught + " of 5</dd></div><div><dt>Proved</dt><dd>" + sc + " of 5</dd></div></dl>" +
+      '<p class="d5-crowd" aria-live="polite">' + crowdText(n) + "</p>" + vsResult(n)) + "</section>";
+    var challenge = '<div class="row"><button class="btn red" data-d5-act="share">Challenge a friend</button>' + more + "</div>" +
       (n === t && !PAGE ? pushRow() : "") +
-      '<p class="d5-next">' + (n === t ? 'A new Daily 5 in <span data-cd="' + tomorrow() + '">&nbsp;</span> &middot; ' : "") + '<a class="link" href="/dailies.html">Every past Daily 5</a>' + (PAGE ? "" : ' &middot; <a class="link" href="#/">This week&rsquo;s case</a>') + "</p>" +
-      '<h3 class="d5-review-h">The five cases</h3><ol class="d5-review">' + rows + "</ol>";
+      '<p class="d5-next">' + (n === t ? 'A new Daily 5 in <span data-cd="' + tomorrow() + '">&nbsp;</span> &middot; ' : "") + '<a class="link" href="/dailies.html">Every past Daily 5</a>' + (PAGE ? "" : ' &middot; <a class="link" href="#/">This week&rsquo;s case</a>') + "</p>";
+    return head + W("d5-stage",
+      panel(0, "Beat that", "Your friend gets the same five cases. Can they do better than " + sc + " of 5 in " + fmt(r.t) + "?", true, challenge) +
+      panel(0, "The five cases", "", false, '<ol class="d5-review">' + rows + "</ol>"));
   }
+  var RANK = ["Rough day", "Rough day", "Shaky", "Solid", "Sharp", "Flawless"];
 
   /* ---------- share: a challenge link ---------- */
   function shareText(n) {
@@ -266,26 +304,46 @@
   /* ---------- the screen ---------- */
   var host = null;   // where the Daily draws: #app on the home page, #daily-page on /daily/<n>.html
   function routeN() { var m = location.hash.match(/^#\/daily(?:\/(\d+))?/); return m ? (m[1] ? Math.min(+m[1], NO()) : NO()) : 0; }
-  function shell(inner) {
-    if (PAGE) return '<div class="d5">' + inner + "</div>";
+  var BACK = '<svg class="ico" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M224 128a8 8 0 0 1-8 8H59.31l58.35 58.34a8 8 0 0 1-11.32 11.32l-72-72a8 8 0 0 1 0-11.32l72-72a8 8 0 0 1 11.32 11.32L59.31 120H216a8 8 0 0 1 8 8Z"/></svg>';
+  // Time on this Daily so far: the saved total, plus this case while it is open (not while reading a verdict).
+  function elapsed() {
+    var r = res(view.n); if (!r) return 0;
+    var live = view.at && view.k < 5 && window.WL && window.WL.buildDay && phase(view.n, view.k) !== "result";
+    return r.t + (live ? Math.min(600, (Date.now() - view.at) / 1000) : 0);
+  }
+  var tick = null;
+  function clock() {
+    clearInterval(tick);
+    tick = setInterval(function () { var el = document.getElementById("d5-clock"); if (!el) { clearInterval(tick); return; } el.textContent = fmt(elapsed()); }, 1000);
+  }
+  function shell(inner, enter) {
+    var cls = "d5" + (enter ? " enter" : "");
+    if (PAGE) return '<div class="' + cls + ' page">' + inner + "</div>";
     var r = res(view.n), dots = [0, 1, 2, 3, 4].map(function (k) { var x = r && r.grid.charAt(k); return '<i class="' + (x || (k === view.k ? "now" : "")) + '"></i>'; }).join("");
-    return '<header class="bar"><div class="wrap bar-in"><a class="d5-back" href="#/" aria-label="Back to the cases">&larr; Cases</a><span class="d5-title">Daily 5 #' + view.n + '</span><span class="d5-dots" aria-hidden="true">' + dots + "</span></div></header>" +
-      '<main id="main" class="view d5"><div class="wrap d5-wrap">' + inner + "</div></main>";
+    return '<header class="bar"><div class="wrap ch-bar"><a class="back" href="#/">' + BACK + 'Cases</a><span class="mono">Daily 5 &middot; #' + view.n + "</span>" +
+      '<span class="steps-dots d5-steps" aria-hidden="true">' + dots + '</span><span class="clock" id="d5-clock" aria-label="Time on this Daily 5">' + fmt(elapsed()) + "</span></div></header>" +
+      '<main id="main" class="view ' + cls + '">' + inner + "</main>";
   }
   function paint() {
     if (!host) return;
     var n = view.n, r = runOf(n);
     if (isDone(r) && view.k < 5 && !(r.picks[view.k] && r.picks[view.k].letter && view.k === 4)) view.k = 5;
-    var inner = view.k >= 5 ? summaryHTML(n) : caseHTML(n, view.k);
-    host.innerHTML = shell(inner);
-    if (view.k >= 5) sendResult(n);
-    // A verdict lands under the facts: bring it into view on a phone.
-    var verdict = host.querySelector(".d5-result");
-    if (verdict && view.k < 5 && view.justJudged) { view.justJudged = false; verdict.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" }); }
+    // Panels slide in once per case, not on every tap; a stamp only lands on the tap that earned it.
+    var where = n + ":" + view.k, enter = view.shown !== where;
+    view.shown = where;
+    view.fresh = !!view.justJudged; view.justJudged = false;
+    var focus = document.activeElement, fkey = focus && host.contains(focus) ? ["data-d5s", "data-d5c", "data-d5-act"].filter(function (a) { return focus.hasAttribute(a); }).map(function (a) { return "[" + a + '="' + focus.getAttribute(a) + '"]'; })[0] : null;
+    host.innerHTML = shell(view.k >= 5 ? summaryHTML(n) : caseHTML(n, view.k), enter);
+    view.fresh = false;
+    if (view.k >= 5) sendResult(n); else clock();
+    // Keep keyboard players where they were; after a verdict, put them on "Next case".
+    var to = fkey && (host.querySelector(".d5-dock.verdict .btn") || host.querySelector(fkey + ":not(:disabled)") || host.querySelector(".d5-dock .btn:not(:disabled), .d5-panel.on button:not(:disabled)"));
+    if (to) to.focus({ preventScroll: true });
   }
   function open(n, el) {
     host = el;
-    host.innerHTML = shell('<p class="d5-loading">Opening the case files&hellip;</p>');
+    view = { n: n, k: 0, at: 0, sel: [] };
+    host.innerHTML = shell(W("d5-stage", '<p class="d5-loading">Opening the case files</p>'));
     engine().then(function () {
       view = { n: n, k: 0, at: 0, sel: [] };
       var r = runOf(n);
@@ -294,7 +352,7 @@
       if (!PAGE) document.title = "Daily 5 #" + n + " | LiarHunt";
       paint();
     }, function () {
-      host.innerHTML = shell('<p class="d5-loading">The case files didn&rsquo;t load. Check your connection and <a class="link" href="">try again</a>.</p>');
+      host.innerHTML = shell(W("d5-stage", '<p class="d5-failed">The case files didn&rsquo;t load. Check your connection and <a class="link" href="">try again</a>.</p>'));
     });
   }
   // Called by js/caseweek.js's router for #/daily and #/daily/<n>.
