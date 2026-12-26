@@ -107,7 +107,6 @@ htmlFiles.forEach((f) => {
   const h1s = [...html.replace(/<!--[\s\S]*?-->/g, "").replace(/<noscript>[\s\S]*?<\/noscript>/gi, "").matchAll(/<h1[\s>][\s\S]*?<\/h1>/gi)];
   if (h1s.length !== 1) fail("index.html", `needs exactly one <h1> outside <noscript>, found ${h1s.length} (keep the steady "LiarHunt: Free Online Detective Game" heading in #lead)`);
   else if (!/detective game/i.test(h1s[0][0])) fail("index.html", `the <h1> should say what LiarHunt is ("…Detective Game"), found ${h1s[0][0]}`);
-  if (/<h1[^>]*id=["']story-title/i.test(read("js/caseweek.js"))) fail("js/caseweek.js", "the story title is an <h1> again: keep it an <h2> under the page's steady <h1>");
   [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].forEach((m, i) => {
     try { JSON.parse(m[1]); } catch (e) { fail("index.html", `JSON-LD block ${i + 1} doesn't parse: ${e.message}`); }
   });
@@ -137,6 +136,14 @@ htmlFiles.forEach((f) => {
     if (!existsSync(join(root, fileish)) && !existsSync(join(root, fileish, "index.html"))) fail(f, `links to ${m[1]}, which doesn't exist (404)`);
   });
 });
+
+// The retired games stay gone (D-024): no page, no way in from the home page.
+{
+  const home = read("index.html");
+  ["cases.html", "cases", "dailies.html", "daily", "online-mystery-games.html", "classic.html", "archive.html"].forEach((f) => { if (existsSync(join(root, f))) fail(f, "a retired page is back: delete it (its address redirects to the home page)"); });
+  if (/caseweek\.js|daily5\.js|chain\.js|LH_OLD/.test(home)) fail("index.html", "loads a retired game again");
+  ["/cases/*", "/daily/*", "/cases.html", "/dailies.html"].forEach((p) => { if (!redirects[p] || redirects[p].to !== "/") fail("_redirects", `${p} must send old links to /`); });
+}
 
 // Pages must describe the game people find when they click (2026-12-26: 15 pages still sold the weekly story after the
 // game had changed, so Google showed one game and the site opened another). Case pages and the privacy history may name it.

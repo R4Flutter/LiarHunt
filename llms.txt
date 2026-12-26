@@ -17,26 +17,17 @@
 
 - [Play today's picture](https://liarhunt.com/): the game's home page.
 
-## Earlier chapter stories (November and December 2026)
-
-- [Every case](https://liarhunt.com/cases.html): every story so far, with its setting and suspects. Past cases stay playable from chapter 1.
-- [The Last Will](https://liarhunt.com/cases/last-will.html): the fourth case (File 51, Whitlock House, Savannah, Georgia; 21 to 26 Dec 2026). At 9 PM the family gathered to hear Adelaide Whitlock's will. It left everything to her nephew. Then her housekeeper stood up: "That's not what she signed."
-- [Whiteout](https://liarhunt.com/cases/whiteout.html): the third case (File 50, Bearclaw Lodge, Telluride, Colorado; 14 to 19 Dec 2026). At 6:40 AM Cass Rowan's bed was empty, and check-in for her final closed at 8:30. They found her at 8:50, locked in the snowcat shed.
-- [Last Call](https://liarhunt.com/cases/last-call.html): the second case (File 49, The Crescent Moon Room, New Orleans; 7 to 12 Dec 2026). At 11:40 PM the trumpet stopped. Gus Fontaine fell mid-song, and somebody had put something in his water.
-- [The Crown Job](https://liarhunt.com/cases/crown-job.html): the first case (File 48, Sagar Heritage Museum, Mumbai; 28 Nov to 4 Dec 2026). At 9:30 PM the vault alarm rang. The Peacock Crown was gone from Vault 3.
-
 ## Pages
 
 - [How to play](https://liarhunt.com/how-to-play.html): rules, scoring, streaks, tips and FAQ.
 - [About LiarHunt](https://liarhunt.com/about.html): who makes it, the fair-play rules every lie follows, and a press kit.
 - [Free browser detective games](https://liarhunt.com/browser-detective-games.html): what a detective game in the browser can be, with no download.
 - [Daily detective game](https://liarhunt.com/daily-detective-game.html): how LiarHunt works as a daily habit: one picture, five lies, two minutes, a top 10 and a streak that forgives a missed day.
-- [Online mystery games](https://liarhunt.com/online-mystery-games.html): four complete solo mysteries, each played in six chapters.
 - [Find the liar game](https://liarhunt.com/find-the-liar-game.html): what counts as a lie, and how you prove it from a picture.
 - [Detective picture puzzles with answers](https://liarhunt.com/detective-picture-puzzles.html): three "who is lying?" picture puzzles with the answers hidden underneath, no clock.
 - [Guides](https://liarhunt.com/guides.html): solving guides and comparisons with other daily mystery games.
 - [Games like Murdle](https://liarhunt.com/guides/games-like-murdle.html): daily mystery games for Murdle players, with how each one plays.
-- [A Murdle alternative](https://liarhunt.com/guides/murdle-alternative.html): logic grid against cross-examination, and a spoiler-free look at a LiarHunt chapter.
+- [A Murdle alternative](https://liarhunt.com/guides/murdle-alternative.html): logic grid against looking closely at a picture.
 - [Daily mystery alternatives to Wordle](https://liarhunt.com/guides/daily-mystery-alternatives-to-wordle.html): short daily games for people who like Wordle but want a crime to solve.
 - [How to catch contradictions without a grid](https://liarhunt.com/guides/how-to-catch-contradictions-without-a-grid.html): anchor times, cross-check records and break a claim with two pieces of evidence.
 - [Privacy](https://liarhunt.com/privacy.html): what is stored and what is counted.

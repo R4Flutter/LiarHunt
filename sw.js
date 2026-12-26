@@ -1,7 +1,7 @@
 /* LIARHUNT — service worker: lets the game play offline in the browser.
    Pages, scripts and styles: network first, so a new version shows up straight away.
    Fonts, sounds and images: cache first, they never change. Other sites are left alone. */
-var CACHE = "wl-v36";
+var CACHE = "wl-v37";
 var CORE = [
   "./", "index.html", "css/caseweek.css", "css/picdaily.css", "css/sections.css", "js/config.js", "js/api.js", "js/thread.js", "js/board.js", "js/sections.js", "js/snaphome.js", "js/picdaily.js",
   "js/sfx-map.js", "js/sfx.js", "js/stringfx.js", "js/scene3d.js", "js/sharecard.js", "assets/story/crown-job/room.webp",
@@ -39,8 +39,8 @@ self.addEventListener("fetch", function (e) {
   }));
 });
 
-/* The Monday alert (D-019): worker/index.js sends an empty push every Monday when the new case opens.
-   Empty, so there is nothing to decrypt; the words live here. Tapping it opens this week's case. */
+/* The Monday alert (D-019): worker/index.js sends an empty push every Monday.
+   Empty, so there is nothing to decrypt; the words live here. Tapping it opens today's picture. */
 self.addEventListener("push", function (e) {
   e.waitUntil(self.registration.showNotification("LiarHunt: today's picture is up", {
     body: "Five lies, two minutes, one red string.",

@@ -1,6 +1,12 @@
 / /index.html 200
-# The old LiarHunt is gone (owner, 2026-12-02): its pages send everyone, and every old link, to this week's case.
+# The old LiarHunt is gone (owner, 2026-12-02): its pages send everyone, and every old link, to the home page.
 /classic.html / 301
 /classic / 301
 /archive.html / 301
 /archive / 301
+# The weekly stories and the Daily 5 are gone too (D-024, 2026-12-27): their pages open today's picture.
+/cases.html / 301
+/cases/* / 301
+/dailies.html / 301
+/daily/* / 301
+/online-mystery-games.html / 301

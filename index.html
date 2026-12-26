@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-  // Links from the old LiarHunt (challenges, rooms, player-written cases, groups, restores, test URLs) open this game:
-  // the old game is gone (owner, 2026-12-02), so their query is dropped and the page carries on as the home page.
+  // Links to games that are gone (the weekly stories, the Daily 5, the first LiarHunt, prototypes) open today's picture:
+  // what they asked for is dropped, so the page starts as the home page (D-024, 2026-12-27).
   (function () {
-    var q = location.search, legacy = /[?&](c|room|w|g|f|restore|d5|lb|test|ads|draft|ch|today)=/.test(q) || location.hash === "#endless";
-    if (legacy) history.replaceState(null, "", location.pathname);
+    var old = /[?&](c|room|w|g|f|restore|d5|lb|test|ads|draft|ch|today|case|d|chain|tl)=/.test(location.search) || /^#(endless|\/(ch|daily|chain)\b)/.test(location.hash);
+    if (old) history.replaceState(null, "", location.pathname);
   })();
 </script>
 <title>LiarHunt: Free Online Detective Game | Spot the Liar Every Day</title>
@@ -49,12 +49,11 @@
 <body>
 <a class="sr" href="#main">Skip to the case</a>
 <div id="app" aria-live="off">
-  <!-- The page's one steady <h1> (SEO audit 2026-12-17): it says what LiarHunt is, every week. js/caseweek.js reads this
-       text and puts it at the top of the cover; the week's story title sits under it as an <h2>. tools/check-site.mjs checks it. -->
+  <!-- The page's one steady <h1>: it says what LiarHunt is. js/picdaily.js takes over the page; tools/check-site.mjs checks this. -->
   <header id="lead" class="lead"><h1>LiarHunt: Free Online Detective Game</h1><p>One picture. Three suspects. Pull the red string from the liar to the proof.</p></header>
   <noscript><div class="wrap" style="padding:40px 16px"><p>LiarHunt is a detective game that needs JavaScript. Please turn it on to play.</p></div><style>#app > .about, #app > .lead { display: grid; }</style></noscript>
   <!-- About + FAQ: plain HTML so search engines and AI answer engines that don't run JavaScript can read what LiarHunt is.
-       js/caseweek.js moves it into the home page above the footer. Keep it true, story-free, and in step with the FAQPage JSON-LD above. -->
+       js/snaphome.js moves it into the home page above the footer. Keep it true, story-free, and in step with the FAQPage JSON-LD above. -->
   <section id="about" class="sec about" aria-labelledby="about-h">
     <div class="sec-h"><h2 id="about-h">What is LiarHunt?</h2></div>
     <p>LiarHunt is a free detective game you play in your web browser. Each day brings one comic-style crime scene and fifteen statements about it. Five are lies, and the proof of every lie is somewhere in the picture. It works on phones and computers, with nothing to download and no account.</p>
@@ -64,11 +63,9 @@
     <details><summary>How long does it take?</summary><p>About two minutes for all five lies. The clock pauses whenever you leave the page.</p></details>
     <details><summary>I missed a day. Can I still play it?</summary><p>Yes. The last few pictures stay on the rack on the home page, and one missed day a week doesn't break your streak.</p></details>
     <h3>More from LiarHunt</h3>
-    <p><a href="how-to-play.html">How to play</a> &middot; <a href="detective-picture-puzzles.html">Detective picture puzzles with answers</a> &middot; <a href="daily-detective-game.html">Daily detective game</a> &middot; <a href="find-the-liar-game.html">Who is lying? Find the liar</a> &middot; <a href="browser-detective-games.html">Free browser detective games</a> &middot; <a href="online-mystery-games.html">Solo mystery games</a> &middot; <a href="guides.html">Guides</a></p>
+    <p><a href="how-to-play.html">How to play</a> &middot; <a href="detective-picture-puzzles.html">Detective picture puzzles with answers</a> &middot; <a href="daily-detective-game.html">Daily detective game</a> &middot; <a href="find-the-liar-game.html">Who is lying? Find the liar</a> &middot; <a href="browser-detective-games.html">Free browser detective games</a> &middot; <a href="guides.html">Guides</a></p>
   </section>
 </div>
-<dialog id="drawer" aria-label="Evidence"></dialog>
-<dialog id="debrief" aria-label="Chapter result"></dialog>
 
 <script src="js/config.js"></script>
 <script>
@@ -117,18 +114,6 @@
   })(((window.WL_CONFIG || {}).analytics || {}).gaId);
 </script>
 <script src="js/api.js"></script>
-<script>
-  // The Snap is the whole site since 27 December 2026 (D-021). Links people already shared to the earlier games still open them:
-  // a chapter (#/ch/3), a past story (?case=whiteout), the written Daily 5 (#/daily, ?d=40) and the ?chain=1 prototype.
-  // Nothing on the site links there. Going back to "#/" from one of them lands on the new home page.
-  window.LH_OLD = /[?&](case|d|chain)=/.test(location.search) || /^#\/(ch|daily|chain)\b/.test(location.hash);
-  if (window.LH_OLD) {
-    ["js/story-" + "last-will.js", "js/library.js", "js/daily5.js", "js/chain.js", "js/caseweek.js", "js/juice.js"].forEach(function (f) {
-      var s = document.createElement("script"); s.src = f; s.async = false; document.body.appendChild(s);
-    });
-    addEventListener("hashchange", function () { if (/^#?\/?$/.test(location.hash)) location.href = "./"; });
-  } else addEventListener("hashchange", function () { if (/^#\/(ch|daily)\b/.test(location.hash)) location.reload(); });
-</script>
 <script src="js/thread.js"></script>
 <script src="js/sections.js"></script>
 <script src="js/board.js"></script>

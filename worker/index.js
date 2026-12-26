@@ -56,12 +56,6 @@ async function indexNow() {
 /* ---------- dynamic OG challenge link previews (/c/*) ----------
    Keeps "/" static & free on Cloudflare while giving WhatsApp, Discord, iMessage and X
    a score-specific title, grid, and preview image for every shared challenge. */
-const STORY_OG = {
-  "whiteout": "assets/story/whiteout/og.jpg",
-  "last-will": "assets/story/last-will/og.jpg",
-  "last-call": "assets/story/last-call/og.jpg",
-  "crown-job": "assets/story/crown-job/og.jpg"
-};
 // The preview picture shows the friend's medal: assets/story/snap-vs-gold.jpg and so on.
 const TIER = (p) => (p >= 4600 ? "gold" : p >= 3800 ? "silver" : p >= 2800 ? "bronze" : "iron");
 // Short challenge code, the other half of shortLink() in js/picdaily.js: ((day*5001 + points)*3600 + seconds)*1024 + five marks.
@@ -105,25 +99,12 @@ function challengePreview(url) {
     desc = `${gridEmoji(grid)} — Pull the red string from the liar to the proof. Think you're sharper?`;
     image = `${origin}/assets/story/snap-vs-${TIER(isLegacy ? +rawScore * 1000 : +rawScore)}.jpg`;
     dest = `/?pic=1&p=${day}&vs=${rawScore}-${secs}-${grid}&utm_source=challenge`;
-  } else if ((m = /^d(\d{1,6})-([0-5])-(\d{1,5})(?:-([fgyr]{5}))?$/.exec(slug))) {
-    const [, day, score, secs, grid] = m;
-    title = `Can you beat ${score}/5 in ${fmtSec(+secs)}? · Daily 5 #${day}`;
-    desc = `${grid ? gridEmoji(grid) + " — " : ""}Same five cases, zero guessing. Beat your friend's score.`;
-    image = `${origin}/assets/story/whiteout/og.jpg`;
-    dest = `/?d=${day}&vs=${score}-${secs}&utm_source=challenge`;
   } else if ((m = /^s-(\d{1,6})-([0-4])$/.exec(slug))) {
     const [, day, q] = m;
     title = `Stuck on LiarHunt #${day}, Lie ${+q + 1} — help?`;
     desc = "One clue in this picture breaks the lie. Can you spot it without guessing?";
     image = `${origin}/assets/story/snap-og-home.jpg`;
     dest = `/?pic=1&p=${day}&q=${q}&utm_source=stuck`;
-  } else if ((m = /^w-([a-z0-9-]{1,40})-([1-9]\d?)-(\d{1,5})-(\d{1,2})$/.exec(slug))) {
-    const [, story, ch, secs, misses] = m;
-    const pretty = story.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    title = `Beat ${fmtSec(+secs)} (${misses} ${+misses === 1 ? "miss" : "misses"}) · ${pretty} Ch. ${ch}`;
-    desc = "Someone in this case is lying. Cross-examine the suspects and prove it.";
-    image = `${origin}/${STORY_OG[story] || "assets/story/last-will/og.jpg"}`;
-    dest = `/?case=${encodeURIComponent(story)}&vs=${secs}-${misses}&cwch=${ch}&utm_source=challenge`;
   }
 
   const fullDest = `${origin}${dest}`;

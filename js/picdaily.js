@@ -17,8 +17,6 @@
 
   var qs = new URLSearchParams(location.search);
   // The Snap is LiarHunt (owner, 2026-12-26). Only old shared links (a chapter, the written Daily 5, ?chain=1) still open the
-  // earlier games: index.html sets LH_OLD for those and loads their files.
-  if (window.LH_OLD) return;
 
   var LAUNCH = ((window.WL_CONFIG || {}).launchDate) || "2026-10-26";
   var SAVE_KEY = "liarhunt:snap:v1";
