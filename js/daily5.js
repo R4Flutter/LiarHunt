@@ -211,7 +211,7 @@
   function shareText(n) {
     var r = res(n);
     return "LiarHunt Daily 5 #" + n + "\n" + squares(r) + " " + score(r) + "/5 in " + fmt(r.t) +
-      "\nBeat me: https://liarhunt.com/?d=" + n + "&vs=" + score(r) + "-" + Math.round(r.t) + "&utm_source=challenge";
+      "\nBeat me: https://liarhunt.com/c/d" + n + "-" + score(r) + "-" + Math.round(r.t) + "-" + r.grid;
   }
   function share(btn, n) {
     var t = shareText(n);

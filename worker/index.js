@@ -28,6 +28,7 @@ const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/c/")) return challengePreview(url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     try { return await api(req, env, url.pathname.slice(5)); }
     catch (e) { console.error("api", e && e.stack || e); return json({ error: "server" }, 500); }
@@ -36,6 +37,92 @@ export default {
     ctx.waitUntil(tally(env).startPush());
   }
 };
+
+/* ---------- dynamic OG challenge link previews (/c/*) ----------
+   Keeps "/" static & free on Cloudflare while giving WhatsApp, Discord, iMessage and X
+   a score-specific title, grid, and preview image for every shared challenge. */
+const STORY_OG = {
+  "whiteout": "assets/story/whiteout/og.jpg",
+  "last-will": "assets/story/last-will/og.jpg",
+  "last-call": "assets/story/last-call/og.jpg",
+  "crown-job": "assets/story/crown-job/og.jpg"
+};
+const SQ = { f: "⚡", g: "🟩", y: "🟨", r: "🟥" };
+const fmtSec = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const escHtml = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const gridEmoji = (g) => String(g || "").split("").map((ch) => SQ[ch] || "⬜").join("");
+
+function challengePreview(url) {
+  const slug = url.pathname.slice(3).replace(/\/+$/, "");
+  const origin = url.origin;
+  let title = "LiarHunt: One is lying. Prove it.";
+  let desc = "Spot the lie and tap the proof in the picture. Five quick cases, zero guessing.";
+  let image = `${origin}/assets/story/whiteout/og.jpg`;
+  let dest = "/";
+
+  let m;
+  if ((m = /^p(\d{1,6})-([0-5])-(\d{1,5})-([fgyr]{5})$/.exec(slug))) {
+    const [, day, score, secs, grid] = m;
+    title = `Can you beat ${score}/5 in ${fmtSec(+secs)}? · LiarHunt #${day}`;
+    desc = `${gridEmoji(grid)} — Five pictures, five lies, zero guessing. Think you're sharper?`;
+    image = `${origin}/assets/story/whiteout/og.jpg`;
+    dest = `/?pic=1&p=${day}&vs=${score}-${secs}-${grid}&utm_source=challenge`;
+  } else if ((m = /^d(\d{1,6})-([0-5])-(\d{1,5})(?:-([fgyr]{5}))?$/.exec(slug))) {
+    const [, day, score, secs, grid] = m;
+    title = `Can you beat ${score}/5 in ${fmtSec(+secs)}? · Daily 5 #${day}`;
+    desc = `${grid ? gridEmoji(grid) + " — " : ""}Same five cases, zero guessing. Beat your friend's score.`;
+    image = `${origin}/assets/story/whiteout/og.jpg`;
+    dest = `/?d=${day}&vs=${score}-${secs}&utm_source=challenge`;
+  } else if ((m = /^s-(\d{1,6})-([0-4])$/.exec(slug))) {
+    const [, day, q] = m;
+    title = `Stuck on LiarHunt #${day}, Case ${+q + 1} — help?`;
+    desc = "One clue in this picture breaks the lie. Can you spot it without guessing?";
+    image = `${origin}/assets/story/whiteout/og.jpg`;
+    dest = `/?pic=1&p=${day}&q=${q}&utm_source=stuck`;
+  } else if ((m = /^w-([a-z0-9-]{1,40})-([1-9]\d?)-(\d{1,5})-(\d{1,2})$/.exec(slug))) {
+    const [, story, ch, secs, misses] = m;
+    const pretty = story.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    title = `Beat ${fmtSec(+secs)} (${misses} ${+misses === 1 ? "miss" : "misses"}) · ${pretty} Ch. ${ch}`;
+    desc = "Someone in this case is lying. Cross-examine the suspects and prove it.";
+    image = `${origin}/${STORY_OG[story] || "assets/story/last-will/og.jpg"}`;
+    dest = `/?case=${encodeURIComponent(story)}&vs=${secs}-${misses}&cwch=${ch}&utm_source=challenge`;
+  }
+
+  const fullDest = `${origin}${dest}`;
+  const html = `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escHtml(title)}</title>
+<meta name="description" content="${escHtml(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LiarHunt">
+<meta property="og:title" content="${escHtml(title)}">
+<meta property="og:description" content="${escHtml(desc)}">
+<meta property="og:image" content="${escHtml(image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="${escHtml(origin + url.pathname)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escHtml(title)}">
+<meta name="twitter:description" content="${escHtml(desc)}">
+<meta name="twitter:image" content="${escHtml(image)}">
+<meta http-equiv="refresh" content="0;url=${escHtml(dest)}">
+<script>location.replace(${JSON.stringify(dest)});</script>
+</head><body style="margin:0;background:#151a2e;color:#f4efe2;font:700 18px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px">
+<div><p style="font-size:24px;margin:0 0 12px">${escHtml(title)}</p><p style="opacity:.8;margin:0 0 20px">${escHtml(desc)}</p><a href="${escHtml(fullDest)}" style="display:inline-block;background:#c92a2a;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none">Play the challenge &rarr;</a></div>
+</body></html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+      "x-robots-tag": "noindex"
+    }
+  });
+}
 
 function tally(env) { return env.TALLY.get(env.TALLY.idFromName("main")); }
 
@@ -51,11 +138,15 @@ async function api(req, env, path) {
   const ip = req.headers.get("cf-connecting-ip") || "";
   const t = tally(env);
 
-  if (path === "daily") {
+  if (path === "daily" || path === "pic") {
     const n = int(b.n, 1, 100000), score = int(b.score, 0, 5), secs = int(b.secs, 0, 86400);
-    const grid = typeof b.grid === "string" && /^[gyr]{5}$/.test(b.grid) ? b.grid : "";
-    if (n === null || score === null || secs === null || !grid || (grid.match(/g/g) || []).length !== score) return json({ error: "fields" }, 400);
-    return json(await t.daily(ip, b.id, n, score, secs, grid));
+    const gridRe = path === "pic" ? /^[fgyr]{5}$/ : /^[gyr]{5}$/;
+    const grid = typeof b.grid === "string" && gridRe.test(b.grid) ? b.grid : "";
+    const got = (grid.match(path === "pic" ? /[fg]/g : /g/g) || []).length;
+    if (n === null || score === null || secs === null || !grid || got !== score) return json({ error: "fields" }, 400);
+    const picks = Array.isArray(b.picks) ? b.picks.slice(0, 5).filter((p) => p && int(p.k, 0, 4) !== null && int(p.pick, 0, 9) !== null && (p.ok === 0 || p.ok === 1)) : [];
+    const dayKey = path === "pic" ? n + 1000000 : n; // keeps Picture Daily stats separate from classic Daily 5
+    return json(await t.daily(ip, b.id, dayKey, score, secs, grid, picks));
   }
   if (path === "hunch" || path === "crowd") {
     const ch = int(b.ch, 1, 12);
@@ -88,6 +179,7 @@ export class Tally extends DurableObject {
     this.sql = ctx.storage.sql;
     this.hits = new Map();
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily (n INTEGER NOT NULL, id TEXT NOT NULL, score INTEGER NOT NULL, secs INTEGER NOT NULL, grid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (n, id))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS picks (n INTEGER NOT NULL, k INTEGER NOT NULL, id TEXT NOT NULL, pick INTEGER NOT NULL, ok INTEGER NOT NULL, PRIMARY KEY (n, k, id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS hunch (story TEXT NOT NULL, ch INTEGER NOT NULL, id TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (story, ch, id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS rank (story TEXT NOT NULL, id TEXT NOT NULL, frm INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (story, id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS push (endpoint TEXT PRIMARY KEY, sub TEXT NOT NULL, at INTEGER NOT NULL)");
@@ -102,12 +194,22 @@ export class Tally extends DurableObject {
   }
 
   // "Better than X%": players with a lower score, or the same score in more seconds.
-  daily(ip, id, n, score, secs, grid) {
-    if (this.allowed(ip)) this.sql.exec("INSERT OR IGNORE INTO daily (n, id, score, secs, grid, at) VALUES (?, ?, ?, ?, ?, ?)", n, id, score, secs, grid, Date.now());
+  // Also records per-case picks so the UI can show Trap Stats ("41% fell for Case 3. You didn't.").
+  daily(ip, id, n, score, secs, grid, picks = []) {
+    if (this.allowed(ip)) {
+      this.sql.exec("INSERT OR IGNORE INTO daily (n, id, score, secs, grid, at) VALUES (?, ?, ?, ?, ?, ?)", n, id, score, secs, grid, Date.now());
+      for (const p of picks) {
+        this.sql.exec("INSERT OR IGNORE INTO picks (n, k, id, pick, ok) VALUES (?, ?, ?, ?, ?)", n, p.k, id, p.pick, p.ok);
+      }
+    }
     // The first result a browser sent is the one that counts, so a replay can't improve the rank.
     const mine = this.sql.exec("SELECT score, secs FROM daily WHERE n = ? AND id = ?", n, id).toArray()[0] || { score, secs };
     const r = this.sql.exec("SELECT COUNT(*) AS plays, COALESCE(SUM(CASE WHEN score = 5 THEN 1 ELSE 0 END), 0) AS perfect, COALESCE(SUM(CASE WHEN score < ? OR (score = ? AND secs > ?) THEN 1 ELSE 0 END), 0) AS beaten FROM daily WHERE n = ?", mine.score, mine.score, mine.secs, n).one();
-    return { plays: r.plays, perfect: r.perfect, beaten: r.beaten };
+    const traps = {};
+    for (const row of this.sql.exec("SELECT k, COUNT(*) AS total, COALESCE(SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END), 0) AS wrong FROM picks WHERE n = ? GROUP BY k", n)) {
+      traps[row.k] = { total: row.total, wrong: row.wrong };
+    }
+    return { plays: r.plays, perfect: r.perfect, beaten: r.beaten, traps };
   }
 
   crowd(story, ch) {

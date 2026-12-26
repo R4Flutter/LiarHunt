@@ -9,6 +9,8 @@
 */
 (function () {
   "use strict";
+  // Prototype test mode (?pic=1 or /c/p* challenge): Picture Daily 5 owns the screen.
+  if (/[?&](pic=1|p=\d+)/.test(location.search) || location.hash === "#/pic") return;
 
   // The library (R-1): ?case=<id> plays a past story from js/library.js. Its file loads first, then the page boots
   // with that story; window.LH_STORY goes back to this week's story. A bad id or a failed load plays this week.
@@ -65,6 +67,10 @@
 
   /* ---------- the date (the player's own clock) ---------- */
   var qs = new URLSearchParams(location.search);
+  var CW_VS = (function () {
+    var m = /^(\d{1,5})-(\d{1,2})$/.exec(qs.get("vs") || ""), ch = +qs.get("cwch") || 0;
+    return m && ch ? { ch: ch, secs: +m[1], misses: +m[2] } : null;
+  })();
   var LOCAL = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|test)$/.test(location.hostname);
   var DEV = LOCAL && qs.get("dev") === "1" && /^\d{4}-\d{2}-\d{2}$/.test(qs.get("date") || "") ? qs.get("date") : null;
   function today() { return DEV || iso(new Date()); }
@@ -454,10 +460,13 @@
       if (unearned.length) briefing = '<div class="caption"><span class="tag">Case so far</span>' + (LIB ? "You skipped ahead, so here&rsquo;s the briefing." : "You joined mid-week, so here&rsquo;s the briefing.") + ' Earlier findings are in your evidence. ' + esc(ST.findings[findingOf(chap(n - 1))]) + "</div>";
     }
     var dots = c.steps.map(function (s, i) { return '<i class="' + (i < p.step || p.done ? "done" : i === p.step ? "now" : "") + '"></i>'; }).join("");
+    var vsBanner = CW_VS && CW_VS.ch === n
+      ? '<div class="caption" style="border-left:4px solid #c92a2a"><span class="tag">Challenge</span>Your friend solved Chapter ' + n + " in <b>" + fmt(CW_VS.secs) + "</b> (" + CW_VS.misses + (CW_VS.misses === 1 ? " miss" : " misses") + "). Beat them!</div>"
+      : "";
     app.innerHTML =
       '<header class="bar"><div class="wrap ch-bar"><a class="back" href="#/">' + icon("back") + 'Case</a><span class="mono">Ch. ' + n + " of " + CH.length + '</span><span class="steps-dots" aria-hidden="true">' + dots + '</span><span class="clock" id="clock" aria-label="Time on this chapter"></span>' +
       '<button class="iconbtn" data-act="hint" title="Magnifier: a hint for this step" aria-label="Use the magnifier for a hint">' + icon("lens") + "</button></div></header>" +
-      '<main id="main" class="view"><section class="splash"><img src="' + img(splashImg, "sm") + '" alt=""><div class="wrap splash-in"><span class="chno">' + esc(c.day) + " &middot; Chapter " + n + "</span><h1>" + esc(c.title) + '</h1><p class="caption">' + esc(c.intro) + "</p>" + skillTag(c) + briefing + "</div></section>" +
+      '<main id="main" class="view"><section class="splash"><img src="' + img(splashImg, "sm") + '" alt=""><div class="wrap splash-in"><span class="chno">' + esc(c.day) + " &middot; Chapter " + n + "</span><h1>" + esc(c.title) + '</h1><p class="caption">' + esc(c.intro) + "</p>" + vsBanner + skillTag(c) + briefing + "</div></section>" +
       '<div class="wrap stage" id="stage"></div></main>' +
       '<button class="drawer-btn" data-act="drawer" id="drawerBtn">' + icon("folder") + 'Evidence <span class="count" id="evCount">' + evidenceFor(n).length + "</span></button>";
     renderSteps(n, false);
@@ -962,7 +971,7 @@
     // Hunch tally only on the finale: earlier it would hint at who planned it.
     var hc = c.steps[0].mastermind ? hunchScore(c.steps[0].mastermind) : null;
     return "LiarHunt: " + ST.title + ", chapter " + n + "\n" + (g ? g + "\n" : "") + how + (hc && hc.of ? (p.rank && p.rank.from <= CH.length ? "\nCalled it from chapter " + p.rank.from + (p.rank.top && p.rank.top <= 50 ? ", top " + p.rank.top + "% of detectives" : "") : "\nCalled it " + hc.right + " of " + hc.of + " chapters") : "") +
-      "\nWeek " + marks + (st >= 2 ? "\n" + st + " day streak" : "") + "\nhttps://liarhunt.com/?" + (LIB ? "case=" + encodeURIComponent(ST.id) + "&" : "") + "utm_source=share";
+      "\nWeek " + marks + (st >= 2 ? "\n" + st + " day streak" : "") + "\nBeat me: https://liarhunt.com/c/w-" + encodeURIComponent(ST.id) + "-" + n + "-" + Math.round(p.t || 0) + "-" + (p.misses || 0);
   }
   function share(n) {
     var t = shareText(n); track("share", { chapter: n });
@@ -1081,6 +1090,7 @@
   var errs = 0;
   addEventListener("error", function (e) { if (errs++ < 3) track("error", { message: String(e.message || "").slice(0, 100), line: e.lineno || 0 }); });
   route();
+  if (CW_VS && chap(CW_VS.ch) && released(chap(CW_VS.ch)) && (!location.hash || location.hash === "#/" || location.hash === "#")) { location.hash = "#/ch/" + CW_VS.ch; }
   track("case_week_open", { story: ST.id, day: today(), new_player: NEW_PLAYER, streak: streak(), stories_played: Object.keys(S.past).length + (LIB ? 0 : 1), library: LIB });
   }
 })();
