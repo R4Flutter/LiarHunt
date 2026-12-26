@@ -72,7 +72,7 @@
   }
 
   function foot() {
-    return '<footer class="lh-foot" data-scene><div class="lh-wrap"><p class="sign" data-depth="30">Trust no one.</p><p>' + (G.done(G.run(G.day)) ? "Next picture in " + G.next() + "." : "Today&rsquo;s picture is waiting.") + '</p><p class="links"><a href="about.html">About</a> &middot; <a href="privacy.html">Privacy</a></p></div></footer>';
+    return '<footer class="lh-foot" data-scene><div class="lh-wrap"><p class="sign" data-depth="30">Trust no one.</p><p>' + (G.done(G.run(G.day)) ? "Next picture in " + G.next() + "." : "Today&rsquo;s picture is waiting.") + '</p><p class="links"><a href="how-to-play.html">How to play</a> &middot; <a href="guides.html">Guides</a> &middot; <a href="about.html">About</a> &middot; <a href="privacy.html">Privacy</a></p></div></footer>';
   }
 
   // The FAQ is written in index.html for crawlers; keep its words before the game takes over the page.

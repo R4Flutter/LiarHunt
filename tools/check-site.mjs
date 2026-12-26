@@ -1,7 +1,7 @@
 // Site guard for search engines and broken links. Run before every push:  node tools/check-site.mjs
 // It stops the mistakes that hurt LiarHunt's Google and Bing indexing before (classic.html and archive.html in the
 // index after the game moved on, a home title that changed every week, a /case/... URL that was never served):
-//   - sitemap.xml lists only real pages: the file exists, no redirect points away from it, no noindex, the page's
+//   - the live sitemap (made by the Worker) is up to date and lists only real pages: the file exists, no redirect points away from it, no noindex, the page's
 //     canonical names the same URL
 //   - every other .html page at the root is redirected, noindex, or a search-engine verification file
 //   - index.html keeps one steady title, canonical https://liarhunt.com/, no noindex, no <base>, JSON-LD that parses
@@ -14,7 +14,7 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://liarhunt.com/";
@@ -52,9 +52,18 @@ const canonicalOf = (html) => { const m = html.match(/<link[^>]+rel=["']canonica
 
 // sitemap.xml
 const sitemapUrls = [];
-if (!existsSync(join(root, "sitemap.xml"))) fail("sitemap.xml", "missing");
-else {
-  const xml = read("sitemap.xml");
+// Made by the Worker at each request (worker/sitemap.js) from worker/pages.json (tools/build-sitemap.mjs), never by hand.
+{
+  const list = spawnSync(process.execPath, [join(root, "tools", "build-sitemap.mjs"), "--check"], { encoding: "utf8" });
+  if (list.status !== 0) fail("sitemap", (list.stdout || list.stderr).trim());
+  if (existsSync(join(root, "sitemap.xml"))) fail("sitemap.xml", "a hand-made sitemap.xml is back: delete it, the Worker makes the live one");
+  const { sitemapXml, freshPages } = await import(pathToFileURL(join(root, "worker", "sitemap.js")).href);
+  const pages = JSON.parse(read("worker/pages.json")), xml = sitemapXml(pages, "2027-03-01");
+  if (!/<loc>https:\/\/liarhunt\.com\/<\/loc><lastmod>2027-03-01<\/lastmod>/.test(xml)) fail("sitemap", "the home page's date doesn't follow the day");
+  if (/<lastmod>(?!\d{4}-\d\d-\d\d<)/.test(xml)) fail("sitemap", "a page has no valid date");
+  if (sitemapXml(pages, "2026-01-01").includes("2026-12")) fail("sitemap", "a date from the future gets out");
+  if (freshPages(pages, "2027-03-01").join() !== SITE) fail("sitemap", "the daily IndexNow list should be the home page alone when nothing else changed");
+  [...xml.matchAll(/<image:loc>https:\/\/liarhunt\.com\/([^<]+)</g)].forEach((m) => { if (!existsSync(join(root, m[1]))) fail("sitemap", `image ${m[1]} doesn't exist`); });
   [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].forEach((m) => sitemapUrls.push(m[1].trim()));
   if (!sitemapUrls.length) fail("sitemap.xml", "lists no pages");
   sitemapUrls.forEach((u) => {
@@ -128,6 +137,24 @@ htmlFiles.forEach((f) => {
     if (!existsSync(join(root, fileish)) && !existsSync(join(root, fileish, "index.html"))) fail(f, `links to ${m[1]}, which doesn't exist (404)`);
   });
 });
+
+// Pages must describe the game people find when they click (2026-12-26: 15 pages still sold the weekly story after the
+// game had changed, so Google showed one game and the site opened another). Case pages and the privacy history may name it.
+{
+  const OLD = /this week['\u2019]s (case|mystery|liar)|one crime a week|a new case every week|today['\u2019]s chapter|five (new|quick|fresh) cases every|one crime, told|Monday to Saturday/i;
+  htmlFiles.filter((f) => !f.startsWith("cases/") && f !== "privacy.html" && !noindex(read(f))).forEach((f) => {
+    const text = read(f).replace(/<!--[\s\S]*?-->/g, "").replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, "").replace(/&rsquo;/g, "\u2019"), m = text.match(OLD);
+    if (m) fail(f, `still describes the old weekly game ("${m[0]}"): visitors from Google would find a different game`);
+    const t = (text.match(/<title>([^<]*)/) || [])[1] || "", d = (text.match(/name="description" content="([^"]*)/) || [])[1] || "";
+    if (t && t.length > 70) fail(f, `title is ${t.length} characters: Google cuts it at about 60`);
+    if (t && (d.length < 70 || d.length > 220)) fail(f, `description is ${d.length} characters: aim for 120 to 200`);
+  });
+  // Google follows links: every page in the sitemap must be reachable from the home page's own HTML within two clicks.
+  const linksOf = (f) => [...read(f).matchAll(/href="([^"#?]+)/g)].map((m) => { try { return new URL(m[1], SITE + f).href; } catch (e) { return ""; } });
+  const one = new Set(linksOf("index.html")), near = new Set([SITE, ...one]);
+  one.forEach((u) => { const f = u.slice(SITE.length); if (u.startsWith(SITE) && /\.html$/.test(f) && existsSync(join(root, f))) linksOf(f).forEach((v) => near.add(v)); });
+  sitemapUrls.forEach((u) => { if (!near.has(u)) fail("links", `${u} can't be reached from the home page in two clicks: link to it`); });
+}
 
 // Case pages (tools/build-case-pages.mjs): one per story, rebuilt when a story ships or the live story changes.
 {

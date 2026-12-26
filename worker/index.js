@@ -18,7 +18,8 @@
 // Variables and Secrets); without it the run is skipped and logged. Its public half is VAPID_PUBLIC below and
 // push.vapidPublic in js/config.js.
 import { DurableObject } from "cloudflare:workers";
-
+import PAGES from "./pages.json";
+import { sitemapXml, freshPages, utcDay } from "./sitemap.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: JSON_HEADERS });
 const ID = /^[a-z0-9]{12,40}$/;
@@ -30,14 +31,27 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/c/")) return challengePreview(url);
+    if (url.pathname === "/sitemap.xml") return new Response(sitemapXml(PAGES, utcDay(Date.now())), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300, stale-while-revalidate=86400" } });
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     try { return await api(req, env, url.pathname.slice(5)); }
     catch (e) { console.error("api", e && e.stack || e); return json({ error: "server" }, 500); }
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(tally(env).startPush());
+    ctx.waitUntil(event.cron === MONDAY ? tally(env).startPush() : indexNow());
   }
 };
+
+/* ---------- telling search engines what changed ----------
+   Just after midnight UTC, when the new picture is up: IndexNow passes the changed pages to Bing, Yandex and others.
+   Google doesn't take part; it reads the dates in /sitemap.xml. The key is public by design (the .txt file at the root). */
+const MONDAY = "0 14 * * 1", INDEXNOW_KEY = "0484b12988f908be0d5526538e183ddb";
+async function indexNow() {
+  const r = await fetch("https://api.indexnow.org/indexnow", {
+    method: "POST", headers: { "content-type": "application/json; charset=utf-8" },
+    body: JSON.stringify({ host: "liarhunt.com", key: INDEXNOW_KEY, keyLocation: `https://liarhunt.com/${INDEXNOW_KEY}.txt`, urlList: freshPages(PAGES, utcDay(Date.now())) })
+  });
+  console.log("indexnow", r.status);
+}
 
 /* ---------- dynamic OG challenge link previews (/c/*) ----------
    Keeps "/" static & free on Cloudflare while giving WhatsApp, Discord, iMessage and X

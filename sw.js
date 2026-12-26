@@ -1,7 +1,7 @@
 /* LIARHUNT — service worker: lets the game play offline in the browser.
    Pages, scripts and styles: network first, so a new version shows up straight away.
    Fonts, sounds and images: cache first, they never change. Other sites are left alone. */
-var CACHE = "wl-v35";
+var CACHE = "wl-v36";
 var CORE = [
   "./", "index.html", "css/caseweek.css", "css/picdaily.css", "css/sections.css", "js/config.js", "js/api.js", "js/thread.js", "js/board.js", "js/sections.js", "js/snaphome.js", "js/picdaily.js",
   "js/sfx-map.js", "js/sfx.js", "js/stringfx.js", "js/scene3d.js", "js/sharecard.js", "assets/story/crown-job/room.webp",

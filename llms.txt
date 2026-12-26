@@ -1,6 +1,6 @@
 # LiarHunt
 
-> LiarHunt is a free detective game played in the web browser at https://liarhunt.com/. Each day brings one hand-inked picture and five rounds, the same for everyone. In each round three suspects say one thing about the picture and one of them is lying; the player pulls a red string from the liar to the spot in the picture that proves it. It works on phones, tablets and computers, with nothing to download and no account.
+> LiarHunt is a free detective game played in the web browser at https://liarhunt.com/. Each day brings one comic-style picture and five rounds, the same for everyone. In each round three suspects say one thing about the picture and one of them is lying; the player pulls a red string from the liar to the spot in the picture that proves it. It works on phones, tablets and computers, with nothing to download and no account.
 
 ## Facts
 
@@ -27,13 +27,13 @@
 
 ## Pages
 
-- [How to play](https://liarhunt.com/how-to-play.html): rules, stamps, streaks, tips and FAQ.
-- [About LiarHunt](https://liarhunt.com/about.html): who makes it, the fair-play rules every case follows, and a press kit.
-- [Free browser detective games](https://liarhunt.com/browser-detective-games.html): what a detective game in the browser can be, with no download, and the cases you can play now.
-- [Daily detective game](https://liarhunt.com/daily-detective-game.html): how LiarHunt works as a daily habit: five quick cases a day, a six-chapter case a week, a streak that forgives a missed day.
-- [Online mystery games](https://liarhunt.com/online-mystery-games.html): a solo murder and crime mystery game online, played chapter by chapter.
-- [Find the liar game](https://liarhunt.com/find-the-liar-game.html): how catching a liar works: a statement that can't be true, broken by evidence.
-- [Every Daily 5](https://liarhunt.com/dailies.html): every Daily 5 so far: five quick logic cases a day (catch the liar, find the one honest witness, spot the fake fact), each day on its own playable page.
+- [How to play](https://liarhunt.com/how-to-play.html): rules, scoring, streaks, tips and FAQ.
+- [About LiarHunt](https://liarhunt.com/about.html): who makes it, the fair-play rules every lie follows, and a press kit.
+- [Free browser detective games](https://liarhunt.com/browser-detective-games.html): what a detective game in the browser can be, with no download.
+- [Daily detective game](https://liarhunt.com/daily-detective-game.html): how LiarHunt works as a daily habit: one picture, five lies, two minutes, a top 10 and a streak that forgives a missed day.
+- [Online mystery games](https://liarhunt.com/online-mystery-games.html): four complete solo mysteries, each played in six chapters.
+- [Find the liar game](https://liarhunt.com/find-the-liar-game.html): what counts as a lie, and how you prove it from a picture.
+- [Detective picture puzzles with answers](https://liarhunt.com/detective-picture-puzzles.html): three "who is lying?" picture puzzles with the answers hidden underneath, no clock.
 - [Guides](https://liarhunt.com/guides.html): solving guides and comparisons with other daily mystery games.
 - [Games like Murdle](https://liarhunt.com/guides/games-like-murdle.html): daily mystery games for Murdle players, with how each one plays.
 - [A Murdle alternative](https://liarhunt.com/guides/murdle-alternative.html): logic grid against cross-examination, and a spoiler-free look at a LiarHunt chapter.

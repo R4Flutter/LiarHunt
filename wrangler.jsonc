@@ -14,7 +14,7 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/c/*"],
+    "run_worker_first": ["/api/*", "/c/*", "/sitemap.xml"],
     // Serve /privacy.html as-is, like GitHub Pages did (the default would redirect it to /privacy).
     "html_handling": "none",
     "not_found_handling": "404-page"
@@ -25,7 +25,10 @@
   // SQLite-backed Durable Objects work on the Workers free plan. Never edit or remove a shipped migration: add a new tag.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tally"] }],
   // The Monday alert: 14:00 UTC is 9 AM in New York, 6 AM in Los Angeles, 7:30 PM in India.
-  "triggers": { "crons": ["0 14 * * 1"] },
+  // Every day at 00:10 UTC: tell IndexNow (Bing and others) which pages changed.
+  "triggers": { "crons": ["0 14 * * 1", "10 0 * * *"] },
+  // Before every deploy: find new, changed and removed pages for the live sitemap (worker/pages.json).
+  "build": { "command": "node tools/build-sitemap.mjs", "watch_dir": "worker" },
   "vars": {
     // Public half of the web push key (same as push.vapidPublic in js/config.js). The private half is the secret VAPID_PRIVATE_JWK.
     "VAPID_PUBLIC": "BGP-Je3X6U3EwJtmmgXIW_6Hb_Dohl4lf-RF7X7LQNWJOxI1uUKHsrDKeXRq17juokCJUXABkIwiR1umhrecIRs",

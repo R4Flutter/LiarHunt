@@ -9,7 +9,7 @@
 // with a button into the game. No spoilers: they only use what the home page and the lineup show before play.
 //
 // Run it again whenever a story ships or index.html switches to a new live story (check-site.mjs fails until you do).
-// Then list any new page in sitemap.xml. llms.txt is written here too, so its case list never falls behind
+// The sitemap finds new pages by itself (tools/build-sitemap.mjs). llms.txt is written here too, so its case list never falls behind
 // (SEO audit 2026-12-17: it still lacked Whiteout); its other pages are listed in LLMS_PAGES below. Pages live at /cases/<id>.html because the host serves exact files only
 // (wrangler.jsonc: html_handling "none"), so /case/<id>/ folders would 404.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
@@ -77,12 +77,12 @@ const TOMORROW = isoDay(new Date(Date.now() + 864e5));
    the landing pages, the guides) mark them with <!-- SITE-HEADER -->…<!-- /SITE-HEADER --> and
    <!-- SITE-FOOTER -->…<!-- /SITE-FOOTER -->, and <!-- CASE-CARDS -->…<!-- /CASE-CARDS --> for a list of playable cases:
    this script rewrites those blocks, so a new page or a new case shows up everywhere at once. */
-const LOGO = "/assets/story/crown-job/logo-sm.webp";
+const LOGO = "/assets/story/whiteout/logo-sm.webp";
 const SITE_HEADER = `<!-- SITE-HEADER: written by tools/build-case-pages.mjs, edit it there -->
 <header class="bar">
   <div class="wrap bar-in">
     <a class="logo" href="/" aria-label="LiarHunt home"><img src="${LOGO}" alt="LiarHunt" width="600" height="312"></a>
-    <nav class="bar-nav" aria-label="Site"><a href="/cases.html">Cases</a><a href="/how-to-play.html">How to play</a><a href="/guides.html">Guides</a></nav>
+    <nav class="bar-nav" aria-label="Site"><a href="/how-to-play.html">How to play</a><a href="/detective-picture-puzzles.html">Puzzles</a><a href="/guides.html">Guides</a></nav>
     <a class="btn red small bar-play" href="/">Play<span class="bar-play-more"> today</span></a>
   </div>
 </header>
@@ -91,8 +91,8 @@ const SITE_FOOTER = `<!-- SITE-FOOTER: written by tools/build-case-pages.mjs, ed
 <footer class="foot">
   <div class="wrap foot-in">
     <p class="sign">Trust no one.<br><span>Check back at midnight.</span></p>
-    <div class="foot-meta"><img src="${LOGO}" alt="" width="600" height="312" loading="lazy"><span>A new case every week, Monday to Saturday.</span><span><a href="/">Today's chapter</a> &middot; <a href="/cases.html">All cases</a> &middot; <a href="/how-to-play.html">How to play</a> &middot; <a href="/guides.html">Guides</a> &middot; <a href="/about.html">About</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="https://www.instagram.com/liarhuntgame/" target="_blank" rel="noopener">Instagram</a> &middot; <a href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">Discord</a></span></div>
-    <p class="foot-more">More ways in: <a href="/browser-detective-games.html">Browser detective games</a> &middot; <a href="/daily-detective-game.html">Daily detective game</a> &middot; <a href="/online-mystery-games.html">Online mystery games</a> &middot; <a href="/find-the-liar-game.html">Find the liar game</a></p>
+    <div class="foot-meta"><img src="${LOGO}" alt="" width="600" height="312" loading="lazy"><span>One picture a day. Five lies in it.</span><span><a href="/">Today's picture</a> &middot; <a href="/how-to-play.html">How to play</a> &middot; <a href="/guides.html">Guides</a> &middot; <a href="/about.html">About</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="https://www.instagram.com/liarhuntgame/" target="_blank" rel="noopener">Instagram</a> &middot; <a href="https://discord.gg/bE6xY89cVB" target="_blank" rel="noopener">Discord</a></span></div>
+    <p class="foot-more">More ways in: <a href="/detective-picture-puzzles.html">Detective picture puzzles</a> &middot; <a href="/browser-detective-games.html">Browser detective games</a> &middot; <a href="/daily-detective-game.html">Daily detective game</a> &middot; <a href="/online-mystery-games.html">Online mystery games</a> &middot; <a href="/find-the-liar-game.html">Find the liar game</a></p>
   </div>
 </footer>
 <!-- /SITE-FOOTER -->`;
@@ -116,7 +116,7 @@ ${stories.map((s) => caseCard(s)).join("\n")}
   </ul>
   <!-- /CASE-CARDS -->`;
 
-function head({ title, description, url, image, type, jsonld }) {
+function head({ title, description, url, image, type, jsonld, robots = "max-image-preview:large" }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -125,7 +125,7 @@ function head({ title, description, url, image, type, jsonld }) {
 <!-- Made by tools/build-case-pages.mjs. Don't edit by hand: change the story file and run it again. -->
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="robots" content="max-image-preview:large">
+<meta name="robots" content="${robots}">
 <meta name="theme-color" content="#151a2e">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="${type}">
@@ -259,25 +259,25 @@ function listPage() {
   return head({ title, description, url, image: ogImage(stories[0].st), type: "website", jsonld }) + `
 <main id="main" class="wrap doc">
   <h1>Every case</h1>
-  <p class="lede">LiarHunt runs one crime a week, told in six chapters from Monday to Saturday. Past cases stay open: play any of them from chapter 1.</p>
+  <p class="lede">These are LiarHunt's story mysteries: one crime each, told in six chapters. They are free and complete, so start any of them from chapter 1. The main game is now <a href="/">one picture a day</a>.</p>
   <ul class="case-list">
 ${items}
   </ul>
-  <p><a class="btn red" href="/">Play this week's case <span class="arr">&rarr;</span></a></p>
+  <p><a class="btn red" href="/">Play today's picture <span class="arr">&rarr;</span></a></p>
 </main>
 ` + foot;
 }
 
 // llms.txt: a plain summary for AI answer engines. Facts here must match index.html's About + FAQ.
-// Site pages other than the cases, in the order they are listed. Add a page here when it goes in sitemap.xml.
+// Site pages other than the cases, in the order they are listed. Add a new page here too.
 const LLMS_PAGES = [
-  ["How to play", "how-to-play.html", "rules, stamps, streaks, tips and FAQ."],
-  ["About LiarHunt", "about.html", "who makes it, the fair-play rules every case follows, and a press kit."],
-  ["Free browser detective games", "browser-detective-games.html", "what a detective game in the browser can be, with no download, and the cases you can play now."],
-  ["Daily detective game", "daily-detective-game.html", "how LiarHunt works as a daily habit: five quick cases a day, a six-chapter case a week, a streak that forgives a missed day."],
-  ["Online mystery games", "online-mystery-games.html", "a solo murder and crime mystery game online, played chapter by chapter."],
-  ["Find the liar game", "find-the-liar-game.html", "how catching a liar works: a statement that can't be true, broken by evidence."],
-  ["Every Daily 5", "dailies.html", "every Daily 5 so far: five quick logic cases a day (catch the liar, find the one honest witness, spot the fake fact), each day on its own playable page."],
+  ["How to play", "how-to-play.html", "rules, scoring, streaks, tips and FAQ."],
+  ["About LiarHunt", "about.html", "who makes it, the fair-play rules every lie follows, and a press kit."],
+  ["Free browser detective games", "browser-detective-games.html", "what a detective game in the browser can be, with no download."],
+  ["Daily detective game", "daily-detective-game.html", "how LiarHunt works as a daily habit: one picture, five lies, two minutes, a top 10 and a streak that forgives a missed day."],
+  ["Online mystery games", "online-mystery-games.html", "four complete solo mysteries, each played in six chapters."],
+  ["Find the liar game", "find-the-liar-game.html", "what counts as a lie, and how you prove it from a picture."],
+  ["Detective picture puzzles with answers", "detective-picture-puzzles.html", "three \"who is lying?\" picture puzzles with the answers hidden underneath, no clock."],
   ["Guides", "guides.html", "solving guides and comparisons with other daily mystery games."],
   ["Games like Murdle", "guides/games-like-murdle.html", "daily mystery games for Murdle players, with how each one plays."],
   ["A Murdle alternative", "guides/murdle-alternative.html", "logic grid against cross-examination, and a spoiler-free look at a LiarHunt chapter."],
@@ -293,7 +293,7 @@ function llmsTxt() {
   });
   return `# LiarHunt
 
-> LiarHunt is a free detective game played in the web browser at ${SITE}. Each day brings one hand-inked picture and five rounds, the same for everyone. In each round three suspects say one thing about the picture and one of them is lying; the player pulls a red string from the liar to the spot in the picture that proves it. It works on phones, tablets and computers, with nothing to download and no account.
+> LiarHunt is a free detective game played in the web browser at ${SITE}. Each day brings one comic-style picture and five rounds, the same for everyone. In each round three suspects say one thing about the picture and one of them is lying; the player pulls a red string from the liar to the spot in the picture that proves it. It works on phones, tablets and computers, with nothing to download and no account.
 
 ## Facts
 
@@ -327,8 +327,7 @@ ${LLMS_PAGES.map(([name, f, what]) => `- [${name}](${SITE}${f}): ${what}`).join(
 }
 
 /* ---------- Daily 5 archive (D-019, loop 4) ----------
-   One playable page per past Daily 5 (/daily/<n>.html) and a list of them all (/dailies.html), plus their lines in
-   sitemap.xml (between <!-- DAILY-PAGES --> markers). A Daily gets its page the day after it runs, so today's answers
+   One playable page per past Daily 5 (/daily/<n>.html) and a list of them all (/dailies.html). A Daily gets its page the day after it runs, so today's answers
    are never one search away. The cases come from the old engine (js/engine.js, js/cases.js, js/seasons.js), exactly
    as players got them; the page shows them as text with the suspects' faces, and js/daily5.js makes them playable.
    Answers and explanations stay in the scripts, never in the page text.
@@ -344,7 +343,9 @@ const ENG = loadEngine(), WL = ENG.WL;
 const LAUNCH = (ENG.WL_CONFIG || {}).launchDate || "2026-10-26";
 const dailyDate = (n) => { const [y, m, d] = LAUNCH.split("-").map(Number); return isoDay(new Date(y, m - 1, d + n - 1)); };
 const dailyNo = (iso) => { const [y, m, d] = iso.split("-").map(Number), [a, b, c] = LAUNCH.split("-").map(Number); return Math.round((new Date(y, m - 1, d) - new Date(a, b - 1, c)) / 864e5) + 1; };
-const DAILY_LAST = dailyNo(TODAY) - 1;   // yesterday's Daily, by this computer's clock
+// The Daily 5 left the site when The Snap became the whole game (D-021): its last day is #61, and its pages are out of
+// search (noindex, not in the sitemap). They stay up so links people saved still open.
+const DAILY_LAST = Math.min(61, dailyNo(TODAY) - 1);
 const liveStory = stories.find((s) => s.live);
 const dailyImage = liveStory ? ogImage(liveStory.st) : SITE + "assets/icon-512.png";
 const ASK = { liar: "One of them is lying. Who?", honest: "Two of them are lying. Who is the only one telling the truth?", planted: "They all tell the truth, so one fact is fake. Which one?" };
@@ -367,7 +368,7 @@ ${c.clues.map((t) => `        <li>${esc(t)}</li>`).join("\n")}
       </ol>
       <p><b>${esc(ASK[c.mode] || ASK.liar)}</b></p>
     </section>`).join("\n");
-  return head({ title, description, url, image: dailyImage, type: "article", jsonld: [crumbs([["LiarHunt", SITE], ["Every Daily 5", SITE + "dailies.html"], [`Daily 5 #${n}`, url]])] }) +
+  return head({ title, description, url, image: dailyImage, type: "article", robots: "noindex, follow", jsonld: [crumbs([["LiarHunt", SITE], ["Every Daily 5", SITE + "dailies.html"], [`Daily 5 #${n}`, url]])] }) +
 `<main id="main" class="wrap doc">
   <p class="case-meta">Daily 5 #${n} &middot; ${longDate(dailyDate(n))}</p>
   <h1>Daily 5 #${n}: who's lying?</h1>
@@ -376,10 +377,10 @@ ${c.clues.map((t) => `        <li>${esc(t)}</li>`).join("\n")}
 ${cases}
   </div>
   <h2>How the Daily 5 works</h2>
-  <p>Every day LiarHunt posts five new cases, the same for everyone, from a warm-up to a twist. Most hide one liar. In some, two people lie and you find the only honest one; in others everyone tells the truth and one of the police facts is fake. Accuse, then tap the fact that proves it. Then send your grid to a friend and dare them to beat it.</p>
-  <p>Under the Daily 5 there is a full comic-book crime every week: six chapters you play in order, where you search the scene and question the suspects.</p>
+  <p>Each Daily 5 was five cases, the same for everyone, from a warm-up to a twist. Most hide one liar. In some, two people lie and you find the only honest one; in others everyone tells the truth and one of the police facts is fake. Accuse, then tap the fact that proves it. Then send your grid to a friend and dare them to beat it.</p>
+  <p>The Daily 5 has ended. LiarHunt is now one picture a day with five lies in it: pull a red string from the liar to the proof.</p>
   <p>${n > 1 ? `<a href="/daily/${n - 1}.html">Daily 5 #${n - 1}</a> &middot; ` : ""}<a href="/dailies.html">Every Daily 5</a></p>
-  <p><a class="btn red" href="/#/daily">Play today's Daily 5 <span class="arr">&rarr;</span></a></p>
+  <p><a class="btn red" href="/">Play today's picture <span class="arr">&rarr;</span></a></p>
 </main>
 <script src="/js/config.js"></script>
 <script src="/js/api.js"></script>
@@ -391,26 +392,18 @@ function dailiesList(last) {
   const url = SITE + "dailies.html";
   const items = [];
   for (let n = last; n >= 1; n--) items.push(`    <li><a href="/daily/${n}.html">Daily 5 #${n}</a> <span class="case-meta">${longDate(dailyDate(n))}</span></li>`);
-  return head({ title: "Every Daily 5: five free \"who's lying?\" cases a day | LiarHunt", description: "Every past LiarHunt Daily 5, free to play: five quick logic cases a day. Catch the liar, find the one honest witness, spot the fake fact.", url, image: dailyImage, type: "website", jsonld: [crumbs([["LiarHunt", SITE], ["Every Daily 5", url]])] }) +
+  return head({ title: "Every Daily 5: five free \"who's lying?\" cases a day | LiarHunt", description: "Every past LiarHunt Daily 5, free to play: five quick logic cases a day. Catch the liar, find the one honest witness, spot the fake fact.", url, image: dailyImage, robots: "noindex, follow", type: "website", jsonld: [crumbs([["LiarHunt", SITE], ["Every Daily 5", url]])] }) +
 `<main id="main" class="wrap doc">
   <h1>Every Daily 5</h1>
-  <p class="lede">Five quick cases a day, the same for everyone: catch the liar, find the one honest witness, spot the fake fact. Here is every Daily so far, free to play.</p>
-  <p><a class="btn red" href="/#/daily">Play today's Daily 5 <span class="arr">&rarr;</span></a></p>
+  <p class="lede">Five quick cases a day, the same for everyone: catch the liar, find the one honest witness, spot the fake fact. The Daily 5 has ended; every one of them is still here, free to play.</p>
+  <p><a class="btn red" href="/">Play today's picture <span class="arr">&rarr;</span></a></p>
   <ul class="d5-list">
 ${items.join("\n")}
   </ul>
-  <p>Today's Daily 5 is on <a href="/">the home page</a>, next to this week's six-chapter case.</p>
 </main>
 ` + foot;
 }
 
-// The sitemap's Daily lines (rewritten between the markers; the rest of sitemap.xml stays hand-written).
-function dailySitemapBlock(last) {
-  const lines = [`  <url><loc>${SITE}dailies.html</loc><lastmod>${dailyDate(Math.max(1, last))}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`];
-  for (let n = last; n >= 1; n--) lines.push(`  <url><loc>${SITE}daily/${n}.html</loc><lastmod>${dailyDate(n + 1)}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>`);
-  return `<!-- DAILY-PAGES: written by tools/build-case-pages.mjs -->\n${lines.join("\n")}\n  <!-- /DAILY-PAGES -->`;
-}
-const sitemapWith = (last) => read("sitemap.xml").replace(/\r\n/g, "\n").replace(/<!-- DAILY-PAGES[\s\S]*?<!-- \/DAILY-PAGES -->/, () => dailySitemapBlock(last));
 
 // Generated files. The live story's page depends on the date, so --check also accepts it as built on any earlier day
 // of the story, or for tomorrow (a page built in India can be a day ahead of GitHub's clock): it only fails when the
@@ -419,9 +412,7 @@ const out = [["cases.html", listPage()], ...stories.map((s) => [`cases/${s.st.id
 const variants = {};
 // The Daily 5 archive: a computer a day ahead or behind (India vs GitHub's clock) builds one page more or fewer.
 for (let n = 1; n <= DAILY_LAST; n++) out.push([`daily/${n}.html`, dailyPage(n)]);
-out.push(["dailies.html", dailiesList(DAILY_LAST)], ["sitemap.xml", sitemapWith(DAILY_LAST)]);
-variants["dailies.html"] = [DAILY_LAST - 1, DAILY_LAST + 1].filter((k) => k >= 1).map(dailiesList);
-variants["sitemap.xml"] = [DAILY_LAST - 1, DAILY_LAST + 1].filter((k) => k >= 1).map(sitemapWith);
+out.push(["dailies.html", dailiesList(DAILY_LAST)]);
 stories.filter((s) => s.live).forEach((s) => {
   variants[`cases/${s.st.id}.html`] = s.st.chapters.map((c) => c.date).filter((d) => d <= TOMORROW).map((d) => casePage(s, d));
 });
@@ -461,4 +452,4 @@ out.forEach(([f, html]) => {
   console.log(`wrote ${f}`);
 });
 if (CHECK) { console.log(stale ? `${stale} generated file(s) need rebuilding.` : `Case pages, llms.txt and page blocks up to date (${out.length}).`); process.exit(stale ? 1 : 0); }
-console.log(`Case pages, llms.txt and page blocks: ${out.length} file(s) (live story ${liveFile}). List any new page in sitemap.xml and LLMS_PAGES.`);
+console.log(`Case pages, llms.txt and page blocks: ${out.length} file(s) (live story ${liveFile}). List any new page in LLMS_PAGES.`);
