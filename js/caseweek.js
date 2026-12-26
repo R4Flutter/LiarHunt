@@ -9,8 +9,8 @@
 */
 (function () {
   "use strict";
-  // Prototype test mode (?pic=1 or /c/p* challenge): Picture Daily 5 owns the screen.
-  if (/[?&](pic=1|p=\d+)/.test(location.search) || location.hash === "#/pic") return;
+  // Prototype test mode (?pic=1, ?chain=1 or /c/p* challenge): prototype owns the screen.
+  if (/[?&](pic=1|chain=1|p=\d+)/.test(location.search) || location.hash === "#/pic" || location.hash === "#/chain") return;
 
   // The library (R-1): ?case=<id> plays a past story from js/library.js. Its file loads first, then the page boots
   // with that story; window.LH_STORY goes back to this week's story. A bad id or a failed load plays this week.
