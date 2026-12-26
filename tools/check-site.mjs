@@ -20,7 +20,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://liarhunt.com/";
 // The home title is for search and AI answer engines; keep it story-free (SEO decision 2026-11-28).
 // To change it on purpose, change it here and in index.html together.
-const HOME_TITLE = "LiarHunt: Free Online Detective Game | One Crime a Week";
+const HOME_TITLE = "LiarHunt: Free Online Detective Game | Spot the Liar Every Day";
 
 let problems = 0;
 const fail = (where, msg) => { problems++; console.log(`✗ ${where}: ${msg}`); };

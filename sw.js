@@ -1,11 +1,12 @@
 /* LIARHUNT — service worker: lets the game play offline in the browser.
    Pages, scripts and styles: network first, so a new version shows up straight away.
    Fonts, sounds and images: cache first, they never change. Other sites are left alone. */
-var CACHE = "wl-v30";
+var CACHE = "wl-v35";
 var CORE = [
-  "./", "index.html", "css/caseweek.css", "js/config.js", "js/story-last-will.js", "js/library.js", "js/api.js", "js/daily5.js", "js/caseweek.js",
-  "assets/favicon.svg", "assets/icon-192.png", "assets/story/last-will/logo-sm.webp",
-  "assets/fonts/big-shoulders-display-latin-900-normal.woff2", "assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2"
+  "./", "index.html", "css/caseweek.css", "css/picdaily.css", "css/sections.css", "js/config.js", "js/api.js", "js/thread.js", "js/board.js", "js/sections.js", "js/snaphome.js", "js/picdaily.js",
+  "js/sfx-map.js", "js/sfx.js", "js/stringfx.js", "js/scene3d.js", "js/sharecard.js", "assets/story/crown-job/room.webp",
+  "assets/favicon.svg", "assets/icon-192.png", "assets/story/whiteout/logo-sm.webp",
+  "assets/fonts/big-shoulders-display-latin-900-normal.woff2", "assets/fonts/instrument-sans-latin-400-normal.woff2", "assets/fonts/instrument-sans-latin-700-normal.woff2"
 ];
 
 self.addEventListener("install", function (e) {
@@ -41,8 +42,8 @@ self.addEventListener("fetch", function (e) {
 /* The Monday alert (D-019): worker/index.js sends an empty push every Monday when the new case opens.
    Empty, so there is nothing to decrypt; the words live here. Tapping it opens this week's case. */
 self.addEventListener("push", function (e) {
-  e.waitUntil(self.registration.showNotification("A new LiarHunt case is open", {
-    body: "Five suspects, six chapters, play them at your own pace. Can you name the planner by chapter 2?",
+  e.waitUntil(self.registration.showNotification("LiarHunt: today's picture is up", {
+    body: "Five lies, two minutes, one red string.",
     icon: "assets/icon-192.png",
     badge: "assets/icon-192.png",
     tag: "liarhunt-monday",

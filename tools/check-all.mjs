@@ -22,7 +22,9 @@ run("Site (search engines, links)", ["tools/check-site.mjs"]);
 
 const html = readFileSync(join(root, "index.html"), "utf8");
 const live = [...html.matchAll(/src="(js\/story-[^"]+\.js)"/g)].map((m) => m[1]);
-if (live.length !== 1) { failed++; console.log(`\n>>> FAILED: index.html must load exactly one story file, it loads ${live.length}: ${live.join(", ")}`); }
+// The Snap is the home page since 27 December 2026 (D-021): index.html names no story file, and the earlier stories are checked as past ones.
+if (live.length > 1) { failed++; console.log(`\n>>> FAILED: index.html must load at most one story file, it loads ${live.length}: ${live.join(", ")}`); }
+run("The Snap (home page and daily pictures)", ["tools/check-picdaily.mjs"]);
 live.forEach((f) => run(`Live story ${f}`, ["tools/check-caseweek.mjs", f]));
 
 const ctx = { window: {} };

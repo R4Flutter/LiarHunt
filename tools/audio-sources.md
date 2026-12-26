@@ -1,5 +1,13 @@
 # Where the game's sounds come from
 
+## The game today: `assets/audio/snap` (since 26 December 2026)
+
+From the **Sonniss GDC 2026 Game Audio Bundle** (sonniss.com). Licence: royalty-free, commercial projects, may be edited, no credit needed; the sounds may not be sold as they come or used to train AI. This repo is public, so the raw recordings are **not** in it: only our trimmed and layered mixes are. To change a sound, edit the recipe in `tools/build-sfx.py` and run `python tools/build-sfx.py <folder with the 5 zips>`. It names the source recording of every sound. Rename the output or bump `CACHE` in `sw.js` afterwards, or returning players keep the old file.
+
+Played by `js/sfx.js`: the picture game calls it directly, the weekly case and Daily 5 through `js/juice.js`.
+
+## The old game's sounds (no longer played)
+
 Chosen by ear by the owner on 8 November 2026, from Pixabay (Pixabay Content License: free for commercial use, no credit needed; the game credits them on the How to play page anyway). Each file was cut, levelled to a fixed gain and compressed with ffmpeg; the music loops crossfade their end into their start so they wrap without a jump.
 
 | File in assets/audio | Original on Pixabay | Author | How it was made |

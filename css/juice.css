@@ -1,0 +1,33 @@
+/* LIARHUNT, depth for the weekly case and the Daily 5 (loaded by js/juice.js; see there) */
+@property --rx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --ry { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+.s3d { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 900ms ease; }
+.s3d.on { opacity: 1; }
+/* The lamp in the scene does the lighting now, so the flat torch steps back and the art can be seen. */
+.hero picture:has(.s3d.on) + .torch { opacity: 0.62; }
+.torch { transition: opacity 900ms ease; }
+
+/* Paper with thickness, and it tilts under the pointer */
+.today-card, .pick-card { box-shadow: 0 1px 0 #d9d6cd, 0 2px 0 #c9c5b9, 0 3px 0 #aca797, 0 4px 0 #8b8676, 0 6px 0 var(--ink), 0 30px 44px -12px oklch(0 0 0 / 0.7); }
+.today-card, .pick-card, .case-card, .past, .day { transition: --rx 170ms var(--ease), --ry 170ms var(--ease), translate 220ms var(--ease), box-shadow 220ms var(--ease); }
+.tilting { transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry)); translate: 0 -4px; }
+
+/* Pick your case: a picture on each card; side by side when there is room */
+.pick-art { margin: -18px -18px 4px; height: 92px; overflow: hidden; border-bottom: var(--edge) solid var(--ink); background: var(--night); }
+.pick-art img { width: 100%; height: 118%; object-fit: cover; object-position: 60% 62%; transition: transform 500ms var(--ease); }
+.pick-art.tags { background: radial-gradient(oklch(1 0 0 / 0.10) 1px, transparent 1.4px) 0 0 / 7px 7px, linear-gradient(180deg, oklch(0.25 0.045 262), var(--night)); }
+.pick-art svg { display: block; width: 100%; height: 100%; font: 900 34px var(--display); }
+.pick-card.tilting .pick-art img { transform: scale(1.05) translateY(-3%); }
+@media (min-width: 900px) {
+  .pick-cards { max-width: none; grid-template-columns: 1.25fr 1fr; gap: 34px; align-items: stretch; }
+  .pick-cards .pick-card { height: 100%; }
+  .pick-art { height: 250px; }
+  .pick-card > .btn, .pick-card > .row { margin-top: auto; align-self: start; }
+}
+
+.bar .snd { flex: none; width: 38px; height: 38px; padding: 0; }
+.bar .snd svg { width: 19px; height: 19px; }
+@media (max-width: 480px) { .bar-in:has(.snd) .streak > small:only-child { display: none; } .bar .snd { width: 34px; height: 34px; } }
+
+@media (prefers-reduced-motion: reduce) { .tilting { transform: none; translate: none; } .s3d { display: none; } }

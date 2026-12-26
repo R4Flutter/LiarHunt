@@ -1,23 +1,26 @@
 # LiarHunt
 
-> LiarHunt is a free detective game played in the web browser at https://liarhunt.com/. Each week brings one crime told in six chapters, played in order at your own pace, and every day brings the Daily 5: five quick cases, the same for everyone. Players search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. It works on phones, tablets and computers, with nothing to download and no account.
+> LiarHunt is a free detective game played in the web browser at https://liarhunt.com/. Each day brings one hand-inked picture and five rounds, the same for everyone. In each round three suspects say one thing about the picture and one of them is lying; the player pulls a red string from the liar to the spot in the picture that proves it. It works on phones, tablets and computers, with nothing to download and no account.
 
 ## Facts
 
 - Price: free.
 - Platform: any modern web browser (mobile and desktop). No app, no download, no sign-up.
-- Format: one story a week, six chapters played in order (solving one opens the next); each chapter takes about six minutes. Plus the Daily 5: five quick cases a day (catch the liar, find the one honest witness, spot the fake fact), new at midnight on the player's own clock.
+- Format: one picture a day with five lies, about two minutes. A right liar and proof is worth 600 points plus up to 400 for speed, 5,000 a day. New at midnight UTC.
 - Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
-- Missed days: nothing closes. Earlier stories move to "Past cases" on the home page and stay playable from chapter 1.
+- Missed days: the last few pictures stay playable on the home page, and one missed day a week doesn't break a streak.
 - Progress is saved in the player's browser on that device.
 - Who it suits: players who like daily puzzle games, whodunits and murder mysteries, logic and deduction puzzles, and games where you cross-examine witnesses and catch a contradiction.
-- How it differs from logic-grid mysteries: each case is a story with characters, a scene to search and statements to break with evidence, not a grid to fill in.
+- How it differs from logic-grid mysteries: the proof is in a picture, not in a grid to fill in.
 
-## Cases
+## Play
 
-- [Play this week's case](https://liarhunt.com/): the game's home page.
+- [Play today's picture](https://liarhunt.com/): the game's home page.
+
+## Earlier chapter stories (November and December 2026)
+
 - [Every case](https://liarhunt.com/cases.html): every story so far, with its setting and suspects. Past cases stay playable from chapter 1.
-- [The Last Will](https://liarhunt.com/cases/last-will.html): the fourth case and this week's case (File 51, Whitlock House, Savannah, Georgia; 21 to 26 Dec 2026). At 9 PM the family gathered to hear Adelaide Whitlock's will. It left everything to her nephew. Then her housekeeper stood up: "That's not what she signed."
+- [The Last Will](https://liarhunt.com/cases/last-will.html): the fourth case (File 51, Whitlock House, Savannah, Georgia; 21 to 26 Dec 2026). At 9 PM the family gathered to hear Adelaide Whitlock's will. It left everything to her nephew. Then her housekeeper stood up: "That's not what she signed."
 - [Whiteout](https://liarhunt.com/cases/whiteout.html): the third case (File 50, Bearclaw Lodge, Telluride, Colorado; 14 to 19 Dec 2026). At 6:40 AM Cass Rowan's bed was empty, and check-in for her final closed at 8:30. They found her at 8:50, locked in the snowcat shed.
 - [Last Call](https://liarhunt.com/cases/last-call.html): the second case (File 49, The Crescent Moon Room, New Orleans; 7 to 12 Dec 2026). At 11:40 PM the trumpet stopped. Gus Fontaine fell mid-song, and somebody had put something in his water.
 - [The Crown Job](https://liarhunt.com/cases/crown-job.html): the first case (File 48, Sagar Heritage Museum, Mumbai; 28 Nov to 4 Dec 2026). At 9:30 PM the vault alarm rang. The Peacock Crown was gone from Vault 3.

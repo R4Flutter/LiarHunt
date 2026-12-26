@@ -37,3 +37,14 @@ assets/comic-assets
 # Worker source (D-019): runs as the Worker, not served as a file
 /worker
 .dev.vars
+
+# Loose working files at the top of the folder (promo videos, screenshots, test scripts). A file over 25 MB also stops wrangler.
+/*.mp4
+/*.py
+/after_training.png
+/homepage.png
+/step*.png
+/explore_initial.json
+/firestore-debug.log
+/product-audit
+/seo-research

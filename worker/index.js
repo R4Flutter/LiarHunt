@@ -8,6 +8,7 @@
 //   hunch  one row per browser per story chapter: who they suspect        → "41% of detectives suspect Celeste"
 //   rank   one row per browser per story: from which day their hunch held → "called it from Tuesday, top 8%"
 //   push   web push subscriptions for the Monday alert
+//   board  the day's top 10 (D-022): a nickname the player typed, points, seconds and marks. Deleted after 40 days
 // Nothing personal is stored: the id is a random string made in the browser (js/api.js); IPs are only held in
 // memory for a minute to slow down floods, never written.
 //
@@ -47,26 +48,49 @@ const STORY_OG = {
   "last-call": "assets/story/last-call/og.jpg",
   "crown-job": "assets/story/crown-job/og.jpg"
 };
-const SQ = { f: "⚡", g: "🟩", y: "🟨", r: "🟥" };
+// The preview picture shows the friend's medal: assets/story/snap-vs-gold.jpg and so on.
+const TIER = (p) => (p >= 4600 ? "gold" : p >= 3800 ? "silver" : p >= 2800 ? "bronze" : "iron");
+// Short challenge code, the other half of shortLink() in js/picdaily.js: ((day*5001 + points)*3600 + seconds)*1024 + five marks.
+function unpack(code) {
+  let n = parseInt(code, 36);
+  if (!Number.isSafeInteger(n)) return null;
+  let g = n % 1024; n = Math.floor(n / 1024);
+  const secs = n % 3600; n = Math.floor(n / 3600);
+  const pts = n % 5001, day = Math.floor(n / 5001);
+  let grid = "";
+  for (let i = 0; i < 5; i++) { grid = "fgyr"[g % 4] + grid; g = Math.floor(g / 4); }
+  return day >= 1 && day < 100000 ? { day, pts, secs, grid } : null;
+}
+const SQ = { f: "🟩", g: "🟩", y: "🟨", r: "🟥" };
 const fmtSec = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const fmtPts = (n) => Number(n || 0).toLocaleString("en-US");
 const escHtml = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const gridEmoji = (g) => String(g || "").split("").map((ch) => SQ[ch] || "⬜").join("");
 
 function challengePreview(url) {
   const slug = url.pathname.slice(3).replace(/\/+$/, "");
-  const origin = url.origin;
-  let title = "LiarHunt: One is lying. Prove it.";
-  let desc = "Spot the lie and tap the proof in the picture. Five quick cases, zero guessing.";
-  let image = `${origin}/assets/story/whiteout/og.jpg`;
+  // WhatsApp and Discord only show the picture reliably from one https address, whatever address the link was opened on.
+  const origin = /(^|\.)liarhunt\.com$/.test(url.hostname) ? "https://liarhunt.com" : url.origin;
+  let title = "LiarHunt: the daily detective game";
+  let desc = "Pull the red string from the liar to the proof. Five lies, one picture, 5,000 points.";
+  let image = `${origin}/assets/story/snap-og-home.jpg`;
   let dest = "/";
 
   let m;
-  if ((m = /^p(\d{1,6})-([0-5])-(\d{1,5})-([fgyr]{5})$/.exec(slug))) {
-    const [, day, score, secs, grid] = m;
-    title = `Can you beat ${score}/5 in ${fmtSec(+secs)}? · LiarHunt #${day}`;
-    desc = `${gridEmoji(grid)} — Five pictures, five lies, zero guessing. Think you're sharper?`;
-    image = `${origin}/assets/story/whiteout/og.jpg`;
-    dest = `/?pic=1&p=${day}&vs=${score}-${secs}-${grid}&utm_source=challenge`;
+  const short = /^[0-9a-z]{6,11}$/.test(slug) ? unpack(slug) : null;
+  if (short) {
+    title = `LiarHunt: can you beat ${fmtPts(short.pts)}?`;
+    desc = "The same picture, the same five lies. Pull the red string from the liar to the proof.";
+    image = `${origin}/assets/story/snap-vs-${TIER(short.pts)}.jpg`;
+    dest = `/?p=${short.day}&vs=${short.pts}-${short.secs}-${short.grid}&utm_source=challenge`;
+  } else if ((m = /^p(\d{1,6})-(\d{1,4})-(\d{1,5})-([fgyr]{5})$/.exec(slug))) {
+    const [, day, rawScore, secs, grid] = m;
+    const isLegacy = rawScore.length === 1 && +rawScore <= 5;
+    const scoreTxt = isLegacy ? `${rawScore}/5 in ${fmtSec(+secs)}` : fmtPts(+rawScore);
+    title = `LiarHunt: can you beat ${scoreTxt}?`;
+    desc = `${gridEmoji(grid)} — Pull the red string from the liar to the proof. Think you're sharper?`;
+    image = `${origin}/assets/story/snap-vs-${TIER(isLegacy ? +rawScore * 1000 : +rawScore)}.jpg`;
+    dest = `/?pic=1&p=${day}&vs=${rawScore}-${secs}-${grid}&utm_source=challenge`;
   } else if ((m = /^d(\d{1,6})-([0-5])-(\d{1,5})(?:-([fgyr]{5}))?$/.exec(slug))) {
     const [, day, score, secs, grid] = m;
     title = `Can you beat ${score}/5 in ${fmtSec(+secs)}? · Daily 5 #${day}`;
@@ -75,9 +99,9 @@ function challengePreview(url) {
     dest = `/?d=${day}&vs=${score}-${secs}&utm_source=challenge`;
   } else if ((m = /^s-(\d{1,6})-([0-4])$/.exec(slug))) {
     const [, day, q] = m;
-    title = `Stuck on LiarHunt #${day}, Case ${+q + 1} — help?`;
+    title = `Stuck on LiarHunt #${day}, Lie ${+q + 1} — help?`;
     desc = "One clue in this picture breaks the lie. Can you spot it without guessing?";
-    image = `${origin}/assets/story/whiteout/og.jpg`;
+    image = `${origin}/assets/story/snap-og-home.jpg`;
     dest = `/?pic=1&p=${day}&q=${q}&utm_source=stuck`;
   } else if ((m = /^w-([a-z0-9-]{1,40})-([1-9]\d?)-(\d{1,5})-(\d{1,2})$/.exec(slug))) {
     const [, story, ch, secs, misses] = m;
@@ -101,6 +125,7 @@ function challengePreview(url) {
 <meta property="og:title" content="${escHtml(title)}">
 <meta property="og:description" content="${escHtml(desc)}">
 <meta property="og:image" content="${escHtml(image)}">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="${escHtml(origin + url.pathname)}">
@@ -126,6 +151,24 @@ function challengePreview(url) {
 
 function tally(env) { return env.TALLY.get(env.TALLY.idFromName("main")); }
 
+/* ---------- the daily top 10 ---------- */
+const LAUNCH = Date.UTC(2026, 9, 26); // day 1, the same launchDate as js/config.js
+// The browser does the scoring, so a cheat can still send a made-up score. This refuses the impossible ones:
+// a catch is 600 to 1,000 points (16 less for every second), a half is 300, a miss 0.
+function fairScore(pts, secs, grid) {
+  const c = (grid.match(/[fg]/g) || []).length, y = (grid.match(/y/g) || []).length;
+  return pts >= Math.max(600 * c, 1000 * c - 16 * secs - 16) + 300 * y && pts <= 1000 * c + 300 * y - 6 * c && secs >= 4;
+}
+// 2 to 16 letters, numbers, spaces and . _ ' -   No links, no insults, nobody posing as the site.
+const RUDE = /fuck|shit(?!al)|(?<!s)cunt|nigg(?!l)|fagg|bitch|whore|slut|(?<![gdt])rape|rapist|nazi(?!m|r|y|a)|hitler|penis|vagina|^dick$|dickhead|pussy|asshole|retard|kike$|chutiya|madarchod|be?henchod|gandu|bhosd|porn|liarhunt|^admin|moderator/;
+function cleanName(v) {
+  if (typeof v !== "string") return "";
+  const s = v.normalize("NFKC").replace(/[\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "").replace(/\s+/g, " ").trim();
+  if (!/^[\p{L}\p{M}\p{N} ._'-]{2,16}$/u.test(s) || !/[\p{L}\p{N}]/u.test(s) || /\w\.\w{2,}|www|https?/i.test(s)) return "";
+  const flat = s.toLowerCase().replace(/[01345$7@]/g, (c) => ({ 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", $: "s", 7: "t", "@": "a" }[c])).replace(/[^\p{L}]/gu, "").replace(/(.)\1{2,}/gu, "$1");
+  return RUDE.test(flat) || RUDE.test(s.toLowerCase()) ? "" : s;
+}
+
 async function api(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   // Only the site's own pages may write: a browser always sends Origin on a POST, and it must be this host.
@@ -147,6 +190,19 @@ async function api(req, env, path) {
     const picks = Array.isArray(b.picks) ? b.picks.slice(0, 5).filter((p) => p && int(p.k, 0, 4) !== null && int(p.pick, 0, 9) !== null && (p.ok === 0 || p.ok === 1)) : [];
     const dayKey = path === "pic" ? n + 1000000 : n; // keeps Picture Daily stats separate from classic Daily 5
     return json(await t.daily(ip, b.id, dayKey, score, secs, grid, picks));
+  }
+  // The day's top 10. Without a name it only reads; with one it also puts the player on it; remove: true takes them off.
+  if (path === "board") {
+    const n = int(b.n, 1, 100000);
+    if (n === null) return json({ error: "fields" }, 400);
+    if (b.remove === true) return json(await t.boardLeave(ip, b.id, n));
+    if (b.name == null) return json(await t.board(b.id, n));
+    const today = Math.floor((Date.now() - LAUNCH) / 864e5) + 1;
+    const pts = int(b.pts, 0, 5000), secs = int(b.secs, 0, 86400), grid = typeof b.grid === "string" && /^[fgyr]{5}$/.test(b.grid) ? b.grid : "";
+    if (n < today - 1 || n > today || pts === null || secs === null || !grid || !fairScore(pts, secs, grid)) return json({ error: "fields" }, 400);
+    const name = cleanName(b.name);
+    if (!name) return json(Object.assign(await t.board(b.id, n), { error: "name" }));
+    return json(await t.boardJoin(ip, b.id, n, name, pts, secs, grid));
   }
   if (path === "hunch" || path === "crowd") {
     const ch = int(b.ch, 1, 12);
@@ -183,6 +239,8 @@ export class Tally extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS hunch (story TEXT NOT NULL, ch INTEGER NOT NULL, id TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (story, ch, id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS rank (story TEXT NOT NULL, id TEXT NOT NULL, frm INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (story, id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS push (endpoint TEXT PRIMARY KEY, sub TEXT NOT NULL, at INTEGER NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS board (n INTEGER NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, pts INTEGER NOT NULL, secs INTEGER NOT NULL, grid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (n, id))");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS board_top ON board (n, pts DESC, secs, at)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
   }
 
@@ -210,6 +268,34 @@ export class Tally extends DurableObject {
       traps[row.k] = { total: row.total, wrong: row.wrong };
     }
     return { plays: r.plays, perfect: r.perfect, beaten: r.beaten, traps };
+  }
+
+  // Most points first; the same points: the faster player, then whoever got there first. Ids never leave the server.
+  board(id, n) {
+    const top = this.sql.exec("SELECT id, name, pts, secs, grid FROM board WHERE n = ? ORDER BY pts DESC, secs, at LIMIT 10", n).toArray()
+      .map((r) => ({ name: r.name, pts: r.pts, secs: r.secs, grid: r.grid, me: r.id === id }));
+    const total = this.sql.exec("SELECT COUNT(*) AS c FROM board WHERE n = ?", n).one().c;
+    const m = this.sql.exec("SELECT name, pts, secs, at FROM board WHERE n = ? AND id = ?", n, id).toArray()[0];
+    const rank = m ? 1 + this.sql.exec("SELECT COUNT(*) AS c FROM board WHERE n = ? AND (pts > ? OR (pts = ? AND (secs < ? OR (secs = ? AND at < ?))))", n, m.pts, m.pts, m.secs, m.secs, m.at).one().c : 0;
+    return { top, total, me: m ? { name: m.name, pts: m.pts, rank } : null };
+  }
+  // The first score of the day is the one that counts: playing again changes the name at most.
+  boardJoin(ip, id, n, name, pts, secs, grid) {
+    if (this.allowed(ip)) {
+      const first = this.sql.exec("SELECT grid FROM daily WHERE n = ? AND id = ?", n + 1000000, id).toArray()[0];
+      const there = this.sql.exec("SELECT 1 FROM board WHERE n = ? AND id = ?", n, id).toArray().length > 0;
+      if (there) this.sql.exec("UPDATE board SET name = ? WHERE n = ? AND id = ?", name, n, id);
+      else if (first && first.grid !== grid) return Object.assign(this.board(id, n), { error: "replay" });
+      else {
+        this.sql.exec("INSERT INTO board (n, id, name, pts, secs, grid, at) VALUES (?, ?, ?, ?, ?, ?, ?)", n, id, name, pts, secs, grid, Date.now());
+        this.sql.exec("DELETE FROM board WHERE n < ?", n - 40);
+      }
+    }
+    return this.board(id, n);
+  }
+  boardLeave(ip, id, n) {
+    if (this.allowed(ip)) this.sql.exec("DELETE FROM board WHERE id = ?", id);
+    return this.board(id, n);
   }
 
   crowd(story, ch) {

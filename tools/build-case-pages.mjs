@@ -293,22 +293,25 @@ function llmsTxt() {
   });
   return `# LiarHunt
 
-> LiarHunt is a free detective game played in the web browser at ${SITE}. Each week brings one crime told in six chapters, played in order at your own pace, and every day brings the Daily 5: five quick cases, the same for everyone. Players search the scene, question the suspects, catch the statement that can't be true and present the evidence that proves it. It works on phones, tablets and computers, with nothing to download and no account.
+> LiarHunt is a free detective game played in the web browser at ${SITE}. Each day brings one hand-inked picture and five rounds, the same for everyone. In each round three suspects say one thing about the picture and one of them is lying; the player pulls a red string from the liar to the spot in the picture that proves it. It works on phones, tablets and computers, with nothing to download and no account.
 
 ## Facts
 
 - Price: free.
 - Platform: any modern web browser (mobile and desktop). No app, no download, no sign-up.
-- Format: one story a week, six chapters played in order (solving one opens the next); each chapter takes about six minutes. Plus the Daily 5: five quick cases a day (catch the liar, find the one honest witness, spot the fake fact), new at midnight on the player's own clock.
+- Format: one picture a day with five lies, about two minutes. A right liar and proof is worth 600 points plus up to 400 for speed, 5,000 a day. New at midnight UTC.
 - Genre: detective, mystery, logic and deduction puzzles in a comic-book style. Single player.
-- Missed days: nothing closes. Earlier stories move to "Past cases" on the home page and stay playable from chapter 1.
+- Missed days: the last few pictures stay playable on the home page, and one missed day a week doesn't break a streak.
 - Progress is saved in the player's browser on that device.
 - Who it suits: players who like daily puzzle games, whodunits and murder mysteries, logic and deduction puzzles, and games where you cross-examine witnesses and catch a contradiction.
-- How it differs from logic-grid mysteries: each case is a story with characters, a scene to search and statements to break with evidence, not a grid to fill in.
+- How it differs from logic-grid mysteries: the proof is in a picture, not in a grid to fill in.
 
-## Cases
+## Play
 
-- [Play this week's case](${SITE}): the game's home page.
+- [Play today's picture](${SITE}): the game's home page.
+
+## Earlier chapter stories (November and December 2026)
+
 - [Every case](${SITE}cases.html): every story so far, with its setting and suspects. Past cases stay playable from chapter 1.
 ${cases.join("\n")}
 
